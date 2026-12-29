@@ -320,6 +320,55 @@ html[data-theme="dark"] .modal .x{background:var(--soft);color:var(--ink)}
 html[data-theme="dark"] .skel div{background:linear-gradient(100deg,#241627 40%,#33182b 50%,#241627 60%);background-size:200% 100%}
 @media(max-width:860px){.hero{height:322px}.slide .cap{padding:22px 18px 48px}html[data-theme="dark"] .slide .cap{background:linear-gradient(transparent 14%,rgba(23,16,26,.96) 62%)}
  .grid{gap:10px}.card h3{font-size:12.5px;height:38px}.price b{font-size:14.5px}.price s{font-size:11px} .row-scroll{grid-auto-columns:44vw}.wheel-fab{width:52px;height:52px;inset-inline-end:7px}.wheel-mini{width:39px;height:39px}}
+
+/* compact density + image safety (2026-12-29 phone feedback) */
+.wrap{padding:0 12px;max-width:1280px}body{padding-bottom:58px;font-size:14px}
+.announce{font-size:11.5px;padding:5px 0}.hrow{gap:8px;padding:5px 0}.logo{transform:scale(.86);transform-origin:left center;margin-inline-end:-14px}
+.hbtn{width:36px;height:36px}.hbtn svg{width:20px;height:20px}.langbtn{font-size:12px;padding:6px 11px}
+.searchbox input{padding-top:9px;padding-bottom:9px;font-size:13.5px}.searchbox.mob{margin-bottom:7px!important}
+nav.cats{padding:0 0 7px;gap:2px}nav.cats a{font-size:12.5px;padding:6px 11px}
+.hero{height:300px;margin:10px 0 4px;border-radius:18px}.slide .cap{padding:26px 30px 40px}.slide h1{font-size:clamp(22px,3.4vw,36px)}.slide p{font-size:13.5px;margin:8px 0 12px;line-height:1.55}.btn{padding:10px 20px;font-size:13.5px}
+.sec{padding:20px 0 2px}.sec-head{margin-bottom:11px}.sec-head h2{font-size:19px}.sec-head p{font-size:12px}.sec-head a{font-size:12.5px}
+.grid{grid-template-columns:repeat(5,1fr);gap:12px}
+.row-scroll{grid-auto-columns:198px;gap:12px;padding-bottom:8px}
+.card{border-radius:14px}.card:hover{transform:translateY(-3px)}
+.card .ph{aspect-ratio:4/5;background:linear-gradient(160deg,var(--pink-soft),var(--soft))}
+.card .ph img{object-fit:cover}
+@media(hover:none){.card .ph img.alt{display:none}}
+.off-badge{top:8px;font-size:10.5px;padding:2px 8px}.flag-badge{bottom:8px;font-size:10px;padding:2px 8px}
+.heart{top:7px;width:29px;height:29px}.heart svg{width:15px;height:15px}
+.card .bd{padding:8px 9px 10px}.card .brand{font-size:9.5px;letter-spacing:.8px}
+.card h3{font-size:13px;line-height:1.4;height:37px;margin:1px 0 2px}
+.stars{font-size:11px}.price{margin-top:3px;gap:5px}.price b{font-size:15px}.price s{font-size:11px}
+.card .quick{margin-top:8px;padding:8px 10px;font-size:12.5px;border-radius:10px}
+.lowstock,.viewsline{font-size:11px}
+.tiles{grid-template-columns:repeat(5,1fr);gap:10px}.tile{height:118px;border-radius:14px}.tile span{font-size:13.5px;padding:20px 10px 9px}
+.lineup-banners{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.lineup-banners .tile{height:132px}
+.countbar{padding:16px 18px;border-radius:16px;gap:12px}.countbar h2{font-size:18px}.countbar p{font-size:12.5px}
+.timer{gap:6px}.timer div{width:52px;padding:7px 0;border-radius:10px}.timer b{font-size:18px}.timer small{font-size:9px}
+.perks{grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0}.perk{padding:11px;gap:9px;border-radius:14px}.perk .ic{width:34px;height:34px}.perk .ic svg{width:18px;height:18px}.perk b{font-size:12.5px}.perk small{font-size:11px;line-height:1.4}
+.pagehead{padding:18px 0 2px}.pagehead h1{font-size:22px}.pagehead p{font-size:12.5px}
+.filters{gap:7px;margin:12px 0}.chip{padding:7px 13px;font-size:12.5px}.filters select,.filters input{min-width:0;flex:1 1 140px;padding:9px 12px;font-size:13px}
+.pd{gap:26px;padding:16px 0}.gal-main{aspect-ratio:4/5;border-radius:16px}.thumbs button{width:56px;height:56px;border-radius:10px}
+.pd h1{font-size:21px}.pd .desc{font-size:13.5px;line-height:1.7;margin:9px 0}.feat li{padding:4px 0;font-size:13.5px}
+.qtyrow{gap:9px;margin:14px 0;flex-wrap:nowrap}.qty button{width:36px;height:42px;font-size:18px}.qty b{min-width:26px;font-size:15px}
+.qtyrow .btn{flex:1;justify-content:center;white-space:nowrap;padding:12px 14px}
+.panel{padding:16px}.citem{gap:11px;padding:11px 0}.citem img{width:58px;height:58px;border-radius:11px}
+footer{margin-top:34px;padding:32px 0 18px}.fgrid{gap:20px}footer h4{font-size:15px;margin-bottom:9px}footer a,footer p{font-size:12.5px;padding:3px 0}
+.bottomnav a{font-size:10px;padding:6px 0 5px;gap:1px}.bottomnav a svg{width:20px;height:20px}
+.wafloat{width:46px;height:46px;bottom:70px;inset-inline-end:12px}.wafloat svg{width:24px;height:24px}
+@media(max-width:860px){
+ .grid{grid-template-columns:repeat(2,1fr);gap:9px}
+ .row-scroll{grid-auto-columns:calc(50% - 5px);gap:9px}
+ .hero{height:232px}.slide .cap{padding:16px 16px 36px;justify-content:flex-end}.slide h1{font-size:21px}.slide p{font-size:12px;margin:5px 0 9px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .tiles{grid-template-columns:repeat(3,1fr);gap:8px}.tile{height:88px}.tile span{font-size:11.5px;padding:16px 8px 7px}
+ .lineup-banners{grid-template-columns:1fr;gap:8px}.lineup-banners .tile{height:104px}
+ .perks{grid-template-columns:repeat(2,1fr)}
+ .pd{gap:16px}.gal-main{max-height:62vh}
+ .wafloat{bottom:66px}
+}
+@media(min-width:861px) and (max-width:1100px){.grid{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
@@ -432,15 +481,17 @@ const ICON={
  cash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg>',
  spark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/></svg>',
  box:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8l9-5 9 5v8l-9 5-9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>'};
+function imgFallback(el){if(el.dataset.fb)return;el.dataset.fb=1;el.src="images/hero.webp"}
+document.addEventListener("error",e=>{const el=e.target;if(el&&el.tagName==="IMG")imgFallback(el)},true);
 function stars(r,small){const f=Math.round(r);let h='<span class="stars">';for(let i=1;i<=5;i++)h+='<span class="'+(i<=f?"":"dim")+'">★</span>';h+=" <small>"+Number(r).toFixed(1)+"</small></span>";return h}
 function toast(msg){const d=document.createElement("div");d.className="toast";d.innerHTML=ICON.check+"<span>"+esc(msg)+"</span>";$("#toasts").appendChild(d);setTimeout(()=>{d.style.opacity="0";d.style.transition=".4s";setTimeout(()=>d.remove(),420)},2600)}
 function catName(c){const x=CATS.find(y=>y[0]===c);return x?t(x[1],x[2]):c}
 function flagTxt(f){return f==="best"?t("الأكثر مبيعًا","Best Seller"):f==="new"?t("جديد","New"):f==="offer"?t("عرض خاص","Special Offer"):""}
 function cardHTML(p){const off=p.old>p.price?Math.round((1-p.price/p.old)*100):0;const fav=DB.favs.includes(p.id);
- return `<article class="card reveal">
+ return `<article class="card">
  <div class="ph" onclick="go('#/product/${p.id}')">
-  <img class="main" src="${esc(p.imgs[0]||"")}" alt="${esc(t(p.ar,p.en))}" loading="lazy">
-  ${p.imgs[1]?`<img class="alt" src="${esc(p.imgs[1])}" alt="" loading="lazy">`:""}
+  <img class="main" src="${esc(p.imgs[0]||"images/hero.webp")}" alt="${esc(t(p.ar,p.en))}" loading="lazy" decoding="async" onerror="imgFallback(this)">
+  ${p.imgs[1]?`<img class="alt" src="${esc(p.imgs[1])}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:""}
   ${off?`<span class="off-badge">-${off}%</span>`:""}
   ${p.flag?`<span class="flag-badge">${flagTxt(p.flag)}</span>`:""}
   <button class="heart ${fav?"on":""}" aria-label="fav" onclick="event.stopPropagation();toggleFav('${p.id}',this)">${ICON.heart}</button>
@@ -490,22 +541,25 @@ function brandCount(b){return visible().filter(p=>p.brand===b).length}
 function viewHome(){const best=visible().filter(p=>p.flag==="best").concat(visible().filter(p=>p.flag!=="best")).slice(0,8);
  const fresh=visible().slice().reverse().slice(0,8);
  const slides=[
-  {img:"images/hero.webp",h:t("جمالك يبدأ <span>من هنا</span>","Your beauty starts <span>here</span>"),p:t("ميكب وإكسسوارات وعناية أصلية مختارة بعناية، بتوصيل سريع داخل الجيزة.","Original makeup, accessories and care, delivered fast in Giza."),c:"# /shop"},
+  {img:"images/perfume-lineup.webp",h:t("جمالك يبدأ <span>من هنا</span>","Your beauty starts <span>here</span>"),p:t("ميكب وإكسسوارات وعناية أصلية مختارة بعناية، بتوصيل سريع داخل الجيزة.","Original makeup, accessories and care, delivered fast in Giza."),c:"# /shop"},
   {img:"images/eva-senses-lineup.webp",h:t("رائحة تليق <span>بحضورك</span>","Your scent, <span>your signature</span>"),p:t("روائح ثابتة مختارة بعناية، تسيب أثر حلو في كل مكان تدخليه.","Carefully chosen lasting scents that leave a beautiful impression wherever you go."),c:"#/shop?cat=perfume"},
-  {img:"images/assaf-set-1.jpg",h:t("هدية تفرّح <span>من تحبين</span>","A gift that <span>says it all</span>"),p:t("مجموعات فاخرة جاهزة للإهداء بتغليف يليق بأجمل المناسبات.","Luxury sets ready to gift, wrapped for the sweetest occasions."),c:"#/shop?cat=perfume"}];
+  {img:"images/skincare-lineup.webp",h:t("هدية تفرّح <span>من تحبين</span>","A gift that <span>says it all</span>"),p:t("مجموعات فاخرة جاهزة للإهداء بتغليف يليق بأجمل المناسبات.","Luxury sets ready to gift, wrapped for the sweetest occasions."),c:"#/shop?cat=perfume"}];
  setView(`
  <section class="hero" id="hero">${slides.map((s,i)=>`<div class="slide ${i===0?"on":""}"><img src="${s.img}" alt=""><div class="cap"><h1>${s.h}</h1><p>${s.p}</p><a class="btn" href="${s.c.replace("# /","#/")}">${t("تسوقي دلوقتي","Shop Now")}</a></div></div>`).join("")}
  <div class="dots">${slides.map((_,i)=>`<button class="${i===0?"on":""}" onclick="setSlide(${i})" aria-label="slide"></button>`).join("")}</div></section>
  ${DB.features.recentOrders?recentStrip():""}
  <section class="sec reveal"><div class="sec-head"><div><h2>${t("تسوقي حسب <i>القسم</i>","Shop by <i>Category</i>")}</h2></div><a href="#/shop">${t("كل المنتجات","All products")} ←</a></div>
  <div class="tiles">
-  ${[["perfume","images/eva-senses-lineup.webp"],["skincare","images/anua-1.jpg"],["body","images/bobana-lotion-1.webp"],["makeup","images/hero.webp"],["accessories","images/giftbox-1.jpg"]].map(c=>`<div class="tile reveal" onclick="go('#/shop?cat=${c[0]}')"><img src="${c[1]}" alt=""><span>${catName(c[0])}</span></div>`).join("")}
+  ${[["perfume","images/perfume-lineup.webp"],["skincare","images/skincare-lineup.webp"],["body","images/skinova-mikj.webp"],["makeup","images/makeup-lineup.webp"],["accessories","images/giftbox-1.jpg"]].map(c=>`<div class="tile reveal" onclick="go('#/shop?cat=${c[0]}')"><img src="${c[1]}" alt=""><span>${catName(c[0])}</span></div>`).join("")}
  </div></section>
  <section class="sec reveal"><div class="countbar"><div><h2>${t("عروض اليوم تنتهي قريبًا","Today's offers end soon")}</h2><p>${t("خصومات لحد 30% + كود SANDY10 لخصم إضافي 10%","Up to 30% off + code SANDY10 for extra 10%")}</p></div>
  <div class="timer"><div><b id="cd-h">00</b><small>${t("ساعة","HRS")}</small></div><div><b id="cd-m">00</b><small>${t("دقيقة","MIN")}</small></div><div><b id="cd-s">00</b><small>${t("ثانية","SEC")}</small></div></div>
  <a class="btn" href="#/offers">${t("شوفي العروض","View Offers")}</a></div></section>
  <section class="sec reveal"><div class="sec-head"><div><h2>${t("الأكثر <i>مبيعًا</i>","Best <i>Sellers</i>")}</h2><p>${t("اختيارات عميلاتنا المفضلة","Our customers' favourites")}</p></div><a href="#/shop">${t("المزيد","More")} ←</a></div>
  <div class="row-scroll">${best.map(cardHTML).join("")}</div></section>
+ <section class="sec reveal"><div class="lineup-banners">
+  ${[["perfume","images/eva-senses-lineup.webp"],["skincare","images/cleansers-lineup.webp"],["perfume","images/khamrah-laverne.webp"]].map(c=>`<div class="tile reveal" onclick="go('#/shop?cat=${c[0]}')"><img src="${c[1]}" alt="" loading="lazy" decoding="async" onerror="imgFallback(this)"><span>${catName(c[0])}</span></div>`).join("")}
+ </div></section>
  <section class="sec reveal"><div class="sec-head"><div><h2>${t("وصل <i>حديثًا</i>","New <i>Arrivals</i>")}</h2></div><a href="#/shop?sort=new">${t("المزيد","More")} ←</a></div>
  <div class="grid">${fresh.map(cardHTML).join("")}</div></section>
  <div class="perks reveal">
