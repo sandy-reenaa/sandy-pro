@@ -532,7 +532,7 @@ function seed(){return{
  stats:{baseViews:128400,realViews:0},admin:{hash:"",fails:0,lockUntil:0},seenFirst:false,wheelUsed:false
 }}
 let DB;
-try{const raw=localStorage.getItem(KEY);DB=raw?JSON.parse(raw):seed();if(!DB||!Array.isArray(DB.products)||!DB.products.length)DB=seed();else{const sd=seed();sd.products.forEach(sp=>{const p=DB.products.find(x=>x.id===sp.id);if(p){p.imgs=[...new Set([...(p.imgs||[]),...sp.imgs])].slice(0,8)}else DB.products.push(sp)})}}catch(e){DB=seed()}
+try{const raw=localStorage.getItem(KEY);DB=raw?JSON.parse(raw):seed();if(!DB||!Array.isArray(DB.products)||!DB.products.length)DB=seed();else{const sd=seed();sd.products.forEach(sp=>{if(!DB.products.find(x=>x.id===sp.id))DB.products.push(sp)})}}catch(e){DB=seed()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast(t("مساحة التخزين ممتلئة","Storage is full"))}};
 save();
 const lang=()=>DB.lang||"ar";
@@ -557,9 +557,7 @@ function statePayload(){return{products:DB.products,settings:DB.settings,feature
 function applyServerState(d){if(!d)return;
  if(Array.isArray(d.products)&&d.products.length){DB.products=d.products;
   const sd=seed();let merged=false;
-  sd.products.forEach(sp=>{const pr=DB.products.find(x=>x.id===sp.id);
-   if(pr){const before=(pr.imgs||[]).length;pr.imgs=[...new Set([...(pr.imgs||[]),...sp.imgs])].slice(0,8);
-    if(pr.imgs.length!==before)merged=true}else{DB.products.push(sp);merged=true}});
+  sd.products.forEach(sp=>{if(!DB.products.find(x=>x.id===sp.id)){DB.products.push(sp);merged=true}});
   if(merged)setTimeout(scheduleSync,50)}
  if(d.settings)DB.settings=Object.assign({},DB.settings,d.settings);
  if(d.features)DB.features=Object.assign({},DB.features,d.features);
