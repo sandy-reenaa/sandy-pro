@@ -561,14 +561,14 @@ function seed(){return{
  P("acc-square-crystal-ring","خاتم كريستال مربع فضي","Square Crystal Silver Ring","Sandy","accessories",150,0,10,4.9,["acc-square-crystal-ring.webp", "acc-two-rings-card.webp"],"خاتم فضي بكريستال مربع كبير محاط بالكريستال الصغير على كارت ساندي ستور، لمعة تخطف العين.","Silver ring with a large square crystal haloed by small crystals on a Sandy Store card.",["كريستال مربع كبير", "هالة كريستال لامعة", "على كارت هدايا"],["Large square crystal", "Sparkling crystal halo", "On a gift card"],"best",49,0),
  P("sandra-concealer","كونسيلر ساندرا كريم تغطية عالية مطفي","Sandra Cosmetics Concealer Cream Matte High Coverage","Sandra Cosmetics","makeup",180,0,10,4.8,["sandra-concealer.webp"],"كونسيلر كريم بتغطية عالية وملمس مطفي يخفي الهالات والعيوب ويدوم طول اليوم.","High-coverage matte concealer cream that hides dark circles and imperfections all day.",["تغطية عالية مطفية", "يخفي الهالات والعيوب", "ثبات طول اليوم"],["Matte high coverage", "Hides dark circles and flaws", "All-day wear"],"new",37,0)
  ],
- orders:[],cart:{},favs:[],lang:"ar",theme:"light",promoApplied:"",
- settings:{phone:"01272829380",promo:"SANDY10",promoPct:10,areaAr:"الجيزة",areaEn:"Giza",annAr:"خصم 10% بكود SANDY10 — توصيل داخل الجيزة — الدفع عند الاستلام أو إنستاباي",annEn:"10% off with code SANDY10 — Delivery in Giza — Cash on delivery or InstaPay",heroAr:"جمالك يبدأ من هنا",heroEn:"Your beauty starts here"},
+ orders:[],cart:{},favs:[],lang:"ar",theme:"light",promoApplied:"",promoSource:"",wheelPct:0,
+ settings:{phone:"01272829380",promo:"SANDY10",promoPct:10,promoEnabled:false,promoType:"percent",promoValue:10,promoScope:"all",promoCategory:"accessories",promoProduct:"",promoMin:0,areaAr:"الجيزة",areaEn:"Giza",annAr:"توصيل داخل الجيزة — الدفع عند الاستلام أو إنستاباي",annEn:"Delivery in Giza — Cash on delivery or InstaPay",heroAr:"جمالك يبدأ من هنا",heroEn:"Your beauty starts here"},
  features:{showViews:false,wheel:false,firstDiscount:false,lowStock:false,recentOrders:false,bundle:false,reviews:false,giftThreshold:false},
  stats:{baseViews:128400,realViews:0},admin:{hash:"",fails:0,lockUntil:0},seenFirst:false,wheelUsed:false
 }}
 let DB;
 try{const raw=localStorage.getItem(KEY);DB=raw?JSON.parse(raw):seed();if(!DB||!Array.isArray(DB.products)||!DB.products.length)DB=seed();else{const sd=seed();sd.products.forEach(sp=>{if(!DB.products.find(x=>x.id===sp.id))DB.products.push(sp)})}}catch(e){DB=seed()}
-applyProductMeta(DB.products);
+applyProductMeta(DB.products);normalizePromoSettings();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast(t("مساحة التخزين ممتلئة","Storage is full"))}};
 save();
 const lang=()=>DB.lang||"ar";
@@ -581,8 +581,33 @@ const cartCount=()=>Object.values(DB.cart).reduce((a,b)=>a+b,0);
 const cartKey=(id,vi)=>vi==null||vi===""?id:id+"::"+vi;
 const variantOf=(p,vi)=>p&&Array.isArray(p.variants)&&p.variants.length?p.variants[Number(vi)||0]||p.variants[0]:null;
 const cartItems=()=>Object.entries(DB.cart).map(([key,q])=>{const[id,vi]=key.split("::");const p=prod(id);const variant=variantOf(p,vi);return{key,id,p,q,vi:variant?(Number(vi)||0):null,variant}}).filter(x=>x.p);
+function normalizePromoSettings(){const d={promoEnabled:false,promoType:"percent",promoScope:"all",promoCategory:"accessories",promoProduct:"",promoMin:0};
+ DB.settings=Object.assign({},d,DB.settings||{});
+ if(DB.settings.promoValue==null)DB.settings.promoValue=DB.settings.promoPct||10;
+ DB.settings.promoValue=Math.max(0,+DB.settings.promoValue||0);
+ DB.settings.promoMin=Math.max(0,+DB.settings.promoMin||0);
+ if(!["percent","fixed"].includes(DB.settings.promoType))DB.settings.promoType="percent";
+ if(!["all","category","product"].includes(DB.settings.promoScope))DB.settings.promoScope="all";
+ DB.settings.promoEnabled=!!DB.settings.promoEnabled;
+ if(DB.settings.promoType==="percent")DB.settings.promoPct=DB.settings.promoValue;
+ if(!DB.settings.promoEnabled&&DB.promoSource!=="first"&&DB.promoSource!=="wheel"){DB.promoApplied="";DB.promoSource=""}}
+function promoValueLabel(){const c=DB.settings;return c.promoType==="fixed"?money(c.promoValue):c.promoValue+"%"}
+function promoEligible(items){const c=DB.settings;
+ return items.filter(x=>c.promoScope==="all"||(c.promoScope==="category"&&x.p.cat===c.promoCategory)||(c.promoScope==="product"&&x.p.id===c.promoProduct))
+  .reduce((a,x)=>a+x.p.price*x.q,0)}
+function promoCheck(code){const c=DB.settings,items=cartItems(),sub=items.reduce((a,x)=>a+x.p.price*x.q,0),eligible=promoEligible(items);
+ if(!c.promoEnabled)return{ok:false,reason:"disabled",sub,eligible,disc:0};
+ if(String(code||"").trim().toUpperCase()!==String(c.promo||"").toUpperCase())return{ok:false,reason:"invalid",sub,eligible,disc:0};
+ if(c.promoMin>0&&sub<c.promoMin)return{ok:false,reason:"min",sub,eligible,disc:0};
+ if(eligible<=0)return{ok:false,reason:"scope",sub,eligible,disc:0};
+ const disc=c.promoType==="fixed"?Math.min(Math.round(c.promoValue),eligible):Math.round(eligible*Math.min(90,c.promoValue)/100);
+ return{ok:disc>0,reason:disc>0?"":"invalid",sub,eligible,disc}}
 function totals(){const items=cartItems();const sub=items.reduce((a,x)=>a+x.p.price*x.q,0);
- let disc=0;if(DB.promoApplied)disc+=Math.round(sub*DB.settings.promoPct/100);
+ let disc=0;
+ if(DB.promoApplied&&DB.promoSource==="wheel"&&DB.wheelPct)disc=Math.round(sub*Math.min(90,DB.wheelPct)/100);
+ else if(DB.promoApplied&&(DB.settings.promoEnabled||DB.promoSource==="first")){
+  const wasEnabled=DB.settings.promoEnabled;DB.settings.promoEnabled=true;
+  disc=promoCheck(DB.promoApplied).disc;DB.settings.promoEnabled=wasEnabled}
  let bundle=0;if(DB.features.bundle&&cartCount()>=3)bundle=Math.round(sub*.05);
  return{sub,disc,bundle,total:Math.max(0,sub-disc-bundle),count:cartCount()}}
 /* ---------- SUPABASE SYNC ---------- */
@@ -597,7 +622,9 @@ function applyServerState(d){if(!d)return;
   const sd=seed();let merged=false;
   sd.products.forEach(sp=>{if(!DB.products.find(x=>x.id===sp.id)){DB.products.push(sp);merged=true}});
   applyProductMeta(DB.products);if(merged)setTimeout(scheduleSync,50)}
- if(d.settings)DB.settings=Object.assign({},DB.settings,d.settings);
+ if(d.settings){const local=Object.assign({},DB.settings);
+  ["promoEnabled","promoType","promoValue","promoScope","promoCategory","promoProduct","promoMin"].forEach(k=>{if(!(k in d.settings))delete local[k]});
+  DB.settings=Object.assign({},local,d.settings)}normalizePromoSettings();
  if(d.features)DB.features=Object.assign({},DB.features,d.features);
  if(d.adminHash)DB.admin.hash=d.adminHash;
  if(Array.isArray(d.passkeys))DB.passkeys=d.passkeys;
@@ -750,7 +777,7 @@ function viewHome(){const best=visible().filter(p=>p.flag==="best").concat(visib
  <div class="tiles">
   ${[["perfume","images/perfume-lineup.webp"],["skincare","images/skincare-lineup.webp"],["body","images/skinova-mikj.webp"],["makeup","images/makeup-lineup.webp"],["accessories","images/giftbox-1.jpg"]].map(c=>`<div class="tile reveal" onclick="go('#/shop?cat=${c[0]}')"><img src="${c[1]}" alt=""><span>${catName(c[0])}</span></div>`).join("")}
  </div></section>
- <section class="sec reveal"><div class="countbar"><div><h2>${t("عروض اليوم تنتهي قريبًا","Today's offers end soon")}</h2><p>${t("خصومات لحد 30% + كود SANDY10 لخصم إضافي 10%","Up to 30% off + code SANDY10 for extra 10%")}</p></div>
+ <section class="sec reveal"><div class="countbar"><div><h2>${t("عروض اليوم تنتهي قريبًا","Today's offers end soon")}</h2><p>${DB.settings.promoEnabled?t("خصومات لحد 30% + كود ","Up to 30% off + code ")+esc(DB.settings.promo)+t(" لخصم إضافي "," for extra ")+promoValueLabel():t("خصومات لحد 30% على منتجات مختارة","Up to 30% off selected products")}</p></div>
  <div class="timer"><div><b id="cd-h">00</b><small>${t("ساعة","HRS")}</small></div><div><b id="cd-m">00</b><small>${t("دقيقة","MIN")}</small></div><div><b id="cd-s">00</b><small>${t("ثانية","SEC")}</small></div></div>
  <a class="btn" href="#/offers">${t("شوفي العروض","View Offers")}</a></div></section>
  <section class="sec reveal"><div class="sec-head"><div><h2>${t("الأكثر <i>مبيعًا</i>","Best <i>Sellers</i>")}</h2><p>${t("اختيارات عميلاتنا المفضلة","Our customers' favourites")}</p></div><a href="#/shop">${t("المزيد","More")} ←</a></div>
@@ -815,7 +842,7 @@ function renderShopGrid(){const g=$("#shop-grid");if(!g)return;let list=visible(
  :`<div class="empty">${ICON.box}<h3>${t("القسم ده جاي قريب","Coming soon")}</h3><p>${t("بنجهز منتجات جديدة هنا، تابعينا أو شوفي باقي الأقسام.","New products are on the way — check other categories.")}</p><br><a class="btn" href="#/shop">${t("كل المنتجات","All Products")}</a></div>`;
  observeReveals();if(pendingRestore)applyPendingRestore()}
 function viewOffers(){const list=visible().filter(p=>p.old>p.price).sort((a,b)=>(1-b.price/b.old)-(1-a.price/a.old));
- setView(`<div class="pagehead"><h1>${t("<i>عروض</i> اليوم","Today's <i>Offers</i>")}</h1><p>${t("خصومات حقيقية + كود ","Real discounts + code ")}<b>${esc(DB.settings.promo)}</b>${t(" لخصم إضافي "," for extra ")}${DB.settings.promoPct}%</p></div>
+ setView(`<div class="pagehead"><h1>${t("<i>عروض</i> اليوم","Today's <i>Offers</i>")}</h1><p>${DB.settings.promoEnabled?t("خصومات حقيقية + كود ","Real discounts + code ")+"<b>"+esc(DB.settings.promo)+"</b>"+t(" لخصم إضافي "," for extra ")+promoValueLabel():t("خصومات حقيقية على منتجات مختارة","Real discounts on selected products")}</p></div>
  <section class="sec"><div class="countbar"><div><h2>${t("العرض بينتهي منتصف الليل","Ends at midnight")}</h2><p>${t("الحقي قبل نفاد الكمية","Grab yours before stock runs out")}</p></div>
  <div class="timer"><div><b id="cd-h">00</b><small>HRS</small></div><div><b id="cd-m">00</b><small>MIN</small></div><div><b id="cd-s">00</b><small>SEC</small></div></div></div></section>
  <div class="grid" style="margin-top:24px">${list.map(cardHTML).join("")}</div>`);
@@ -870,14 +897,22 @@ function summaryHTML(showPromo){const x=totals();const gift=DB.features.giftThre
  return `<div class="panel"><h3>${t("ملخص الطلب","Order Summary")}</h3>
  ${gift?`<div style="font-weight:800;font-size:14px">${x.sub>=1500?t("مبروك! ليكي هدية مجانية مع طلبك","You unlocked a free gift"):t("ضيفي منتجات بـ "+money(1500-x.sub)+" وخدي هدية مجانية","Add "+money(1500-x.sub)+" more for a free gift")}</div><div class="giftbar"><i style="width:${Math.min(100,x.sub/15)}%"></i></div>`:""}
  <div class="sumrow"><span>${t("المجموع الفرعي","Subtotal")} (${x.count})</span><b>${money(x.sub)}</b></div>
- ${x.disc?`<div class="sumrow" style="color:var(--green)"><span>${t("خصم الكود","Promo discount")} ${esc(DB.settings.promo)}</span><b>-${money(x.disc)}</b></div>`:""}
+ ${x.disc?`<div class="sumrow" style="color:var(--green)"><span>${t("خصم الكود","Promo discount")} ${esc(DB.promoApplied||DB.settings.promo)}</span><b>-${money(x.disc)}</b></div>`:""}
  ${x.bundle?`<div class="sumrow" style="color:var(--green)"><span>${t("خصم الباقة (3 منتجات+)","Bundle discount (3+ items)")}</span><b>-${money(x.bundle)}</b></div>`:""}
  <div class="sumrow"><span>${t("الشحن","Shipping")}</span><b style="color:var(--green)">${t("مجاني","Free")}</b></div>
- ${showPromo?`<div class="promo"><input id="promo-in" placeholder="${t("كود الخصم","Promo code")}" value="${esc(DB.promoApplied)}"><button class="btn" onclick="applyPromo()">${t("تطبيق","Apply")}</button></div>`:""}
+ ${showPromo&&DB.settings.promoEnabled?`<div class="promo"><input id="promo-in" placeholder="${t("كود الخصم","Promo code")}" value="${esc(DB.promoApplied)}"><button class="btn" onclick="applyPromo()">${t("تطبيق","Apply")}</button></div>`:""}
  <div class="sumrow total"><span>${t("الإجمالي","Total")}</span><b>${money(x.total)}</b></div></div>`}
-function applyPromo(){saveCo();const v=($("#promo-in").value||"").trim().toUpperCase();
- if(v===String(DB.settings.promo).toUpperCase()){DB.promoApplied=v;save();toast(t("اتطبق خصم "+DB.settings.promoPct+"%","Discount applied"))}
- else{DB.promoApplied="";save();toast(t("الكود غير صحيح","Invalid code"))}router()}
+function applyPromo(){saveCo();const el=$("#promo-in");const v=(el?el.value:"").trim().toUpperCase();
+ const r=promoCheck(v);
+ if(r.ok){DB.promoApplied=v;DB.promoSource="code";save();toast(t("اتطبق خصم ","Discount applied: ")+money(r.disc))}
+ else{DB.promoApplied="";DB.promoSource="";save();
+  const c=DB.settings;let msg=t("الكود غير صحيح","Invalid code");
+  if(r.reason==="disabled")msg=t("كود الخصم غير مفعّل حاليًا","Promo code is not active right now");
+  else if(r.reason==="min")msg=t("الكود يشتغل على طلبات من ","This code needs a minimum order of ")+money(c.promoMin);
+  else if(r.reason==="scope")msg=c.promoScope==="category"
+   ?t("الكود ده مخصص لقسم ","This code is only for ")+catName(c.promoCategory)
+   :t("الكود ده مخصص لمنتج معين مش موجود في سلتك","This code is for a specific product not in your cart");
+  toast(msg)}router()}
 function viewCart(){const items=cartItems();
  if(!items.length){setView(`<div class="empty">${ICON.bag}<h3>${t("سلتك فاضية","Your cart is empty")}</h3><p>${t("لسه مفيش منتجات، يلا اختاري حاجة تعجبك.","No products yet — pick something you love.")}</p><br><a class="btn" href="#/shop">${t("ابدئي التسوق","Start Shopping")}</a></div>`);return}
  setView(`<div class="pagehead"><h1>${t("سلة <i>التسوق</i>","Shopping <i>Cart</i>")}</h1></div>
@@ -961,7 +996,7 @@ function placeOrder(){saveCo();const name=$("#co-name").value.trim(),phone=$("#c
   items:cartItems().map(({p,q,variant,vi})=>({id:p.id,name:t(p.ar,p.en)+(variant?" — "+t(variant.ar,variant.en):""),variant:variant?t(variant.ar,variant.en):"",variantAr:variant?variant.ar:"",variantEn:variant?variant.en:"",variantIndex:vi,price:p.price,q})),
   sub:x.sub,disc:x.disc+x.bundle,total:x.total,status:0,date:new Date().toISOString()};
  order.items.forEach(it=>{const p=prod(it.id);if(p)p.stock=Math.max(0,p.stock-it.q)});
- DB.orders.push(order);sbInsertOrder(order);scheduleSync();coForm={name:"",phone:"",addr:"",notes:""};DB.cart={};DB.promoApplied="";save();updateBadges();
+ DB.orders.push(order);sbInsertOrder(order);scheduleSync();coForm={name:"",phone:"",addr:"",notes:""};DB.cart={};DB.promoApplied="";DB.promoSource="";DB.wheelPct=0;save();updateBadges();
  const lines=[t("طلب جديد من Sandy-Store","New order from Sandy-Store"),t("الكود: ","Code: ")+code,
   ...order.items.map(i=>"• "+i.name+" ×"+i.q+" = "+money(i.price*i.q)),
   t("الإجمالي: ","Total: ")+money(order.total),t("الاسم: ","Name: ")+name,t("الموبايل: ","Mobile: ")+phone,
@@ -1010,9 +1045,9 @@ function maybeFirstPopup(){if(!DB.features.firstDiscount||DB.seenFirst)return;DB
  setTimeout(()=>openModal(`<div style="text-align:center;padding:8px 0">
  <div class="success-ic">${ICON.spark}</div>
  <h2 style="font-size:25px;font-weight:900">${t("خصم أول طلب ليكي","Your first-order discount")}</h2>
- <p style="color:var(--mut);line-height:1.9;margin:11px 0">${t("استخدمي الكود ده وخدي خصم ","Use this code for ")}${DB.settings.promoPct}% ${t("على أول طلب","off your first order")}</p>
+ <p style="color:var(--mut);line-height:1.9;margin:11px 0">${t("استخدمي الكود ده وخدي خصم ","Use this code for ")}${promoValueLabel()} ${t("على أول طلب","off your first order")}</p>
  <div style="font-size:29px;font-weight:900;color:var(--pink);letter-spacing:2px;border:2px dashed #f3b8d3;border-radius:15px;padding:13px" dir="ltr">${esc(DB.settings.promo)}</div>
- <button class="btn full" style="margin-top:18px" onclick="DB.promoApplied='${esc(DB.settings.promo)}';save();closeModal();toast('${t("الكود اتفعّل","Code applied")}')">${t("فعّلي الخصم","Apply Discount")}</button></div>`),1400)}
+ <button class="btn full" style="margin-top:18px" onclick="DB.promoApplied='${esc(DB.settings.promo)}';DB.promoSource='first';save();closeModal();toast('${t("الكود اتفعّل","Code applied")}')">${t("فعّلي الخصم","Apply Discount")}</button></div>`),1400)}
 function maybeWheelBtn(){const old=$("#wheel-fab");
  if(!DB.features.wheel||DB.wheelUsed){if(old)old.remove();return}
  if(old)return;
@@ -1030,7 +1065,7 @@ function spinWheel(){const prizes=[5,10,0,15,10,5];const idx=Math.floor(Math.ran
  const w=$("#wheel"),btn=$("#spin-btn");btn.disabled=true;
  w.style.transform=`rotate(${360*6+(360-(idx*60+30))}deg)`;
  setTimeout(()=>{DB.wheelUsed=true;save();const fab=$("#wheel-fab");if(fab)fab.remove();
-  if(prizes[idx]>0){DB.settings.promoPct=prizes[idx];DB.promoApplied=DB.settings.promo;save();
+  if(prizes[idx]>0){DB.wheelPct=prizes[idx];DB.promoApplied=DB.settings.promo;DB.promoSource="wheel";save();
    $("#wheel-res").textContent=t("مبروك! كسبتي خصم ","You won ")+prizes[idx]+"% — "+t("اتفعّل تلقائيًا","applied automatically")}
   else $("#wheel-res").textContent=t("حظ أوفر المرة الجاية","Better luck next time")},4350)}
 /* ---------- ADMIN ---------- */
@@ -1107,10 +1142,22 @@ function renderAdminTab(){const el=$("#admin-body");if(!el)return;
   :`<div class="empty">${ICON.box}<h3>${t("لسه مفيش طلبات","No orders yet")}</h3></div>`}
  else if(adminTab==="settings"){const s=DB.settings;
   el.innerHTML=`<div class="panel" style="max-width:640px"><h3>${t("إعدادات المتجر","Store Settings")}</h3>
-  <div class="frow"><div class="field"><label>${t("رقم الهاتف / واتساب / المحفظة","Phone / WhatsApp / Wallet")}</label><input id="st-phone" dir="ltr" value="${esc(s.phone)}"></div>
-  <div class="field"><label>${t("كود الخصم","Promo code")}</label><input id="st-promo" dir="ltr" value="${esc(s.promo)}"></div></div>
-  <div class="frow"><div class="field"><label>${t("نسبة الخصم %","Discount %")}</label><input id="st-pct" type="number" value="${s.promoPct}"></div>
-  <div class="field"><label>${t("مشاهدات أساسية (للعرض)","Base views (display)")}</label><input id="st-base" type="number" value="${DB.stats.baseViews}"></div></div>
+  <div class="field"><label>${t("رقم الهاتف / واتساب / المحفظة","Phone / WhatsApp / Wallet")}</label><input id="st-phone" dir="ltr" value="${esc(s.phone)}"></div>
+  <div class="switch"><div><b>${t("تفعيل كود الخصم","Enable promo code")}</b><small>${t("مقفول = الكود مخفي تمامًا عن العميلات ومش بيشتغل","Off = code hidden from customers and inactive")}</small></div>
+  <button type="button" id="st-promo-enabled" data-on="${s.promoEnabled?1:0}" class="tgl ${s.promoEnabled?"on":""}" aria-label="${t("تفعيل كود الخصم","Enable promo code")}" onclick="this.dataset.on=this.dataset.on==='1'?'0':'1';this.classList.toggle('on',this.dataset.on==='1')"></button></div>
+  <div class="frow"><div class="field"><label>${t("كود الخصم","Promo code")}</label><input id="st-promo" dir="ltr" value="${esc(s.promo)}"></div>
+  <div class="field"><label>${t("نوع الخصم","Discount type")}</label><select id="st-promo-type">
+   <option value="percent" ${s.promoType==="percent"?"selected":""}>${t("نسبة %","Percent %")}</option>
+   <option value="fixed" ${s.promoType==="fixed"?"selected":""}>${t("مبلغ ثابت ج.م","Fixed EGP")}</option></select></div></div>
+  <div class="frow"><div class="field"><label>${t("قيمة الخصم","Discount value")}</label><input id="st-promo-value" type="number" min="0" value="${s.promoValue}"></div>
+  <div class="field"><label>${t("الحد الأدنى لقيمة الطلب ج.م (0 = بدون)","Minimum order EGP (0 = none)")}</label><input id="st-promo-min" type="number" min="0" value="${s.promoMin}"></div></div>
+  <div class="field"><label>${t("الكود يشتغل على","Code applies to")}</label><select id="st-promo-scope">
+   <option value="all" ${s.promoScope==="all"?"selected":""}>${t("كل المنتجات","All products")}</option>
+   <option value="category" ${s.promoScope==="category"?"selected":""}>${t("قسم معين","Specific category")}</option>
+   <option value="product" ${s.promoScope==="product"?"selected":""}>${t("منتج معين","Specific product")}</option></select></div>
+  <div class="frow"><div class="field"><label>${t("القسم","Category")}</label><select id="st-promo-category">${CATS.slice(1).map(c=>`<option value="${c[0]}" ${s.promoCategory===c[0]?"selected":""}>${t(c[1],c[2])}</option>`).join("")}</select></div>
+  <div class="field"><label>${t("المنتج","Product")}</label><select id="st-promo-product">${DB.products.map(pr=>`<option value="${esc(pr.id)}" ${s.promoProduct===pr.id?"selected":""}>${esc(t(pr.ar,pr.en))}</option>`).join("")}</select></div></div>
+  <div class="field"><label>${t("مشاهدات أساسية (للعرض)","Base views (display)")}</label><input id="st-base" type="number" value="${DB.stats.baseViews}"></div>
   <div class="field"><label>${t("نص الشريط العلوي — عربي","Announcement — Arabic")}</label><input id="st-ann-ar" value="${esc(s.annAr)}"></div>
   <div class="field"><label>${t("نص الشريط العلوي — إنجليزي","Announcement — English")}</label><input id="st-ann-en" dir="ltr" value="${esc(s.annEn)}"></div>
   <div class="frow"><div class="field"><label>${t("منطقة التوصيل — عربي","Delivery area — Arabic")}</label><input id="st-area-ar" value="${esc(s.areaAr)}"></div>
@@ -1142,7 +1189,16 @@ function delProduct(id){if(!confirm(t("حذف المنتج نهائيًا؟","De
 function setOrderStatus(code,v){const o=DB.orders.find(x=>x.code===code);if(o){o.status=+v;save();sbUpdateOrder(o);toast(t("اتحدثت حالة الطلب","Order status updated"))}}
 function saveSettings(){DB.settings.phone=$("#st-phone").value.trim()||DB.settings.phone;
  DB.settings.promo=($("#st-promo").value.trim()||"SANDY10").toUpperCase();
- DB.settings.promoPct=Math.min(90,Math.max(1,+$("#st-pct").value||10));
+ DB.settings.promoEnabled=$("#st-promo-enabled").dataset.on==="1";
+ DB.settings.promoType=$("#st-promo-type").value;
+ DB.settings.promoValue=Math.max(0,+$("#st-promo-value").value||0);
+ if(DB.settings.promoType==="percent")DB.settings.promoValue=Math.min(90,DB.settings.promoValue);
+ DB.settings.promoPct=DB.settings.promoType==="percent"?DB.settings.promoValue:DB.settings.promoPct;
+ DB.settings.promoScope=$("#st-promo-scope").value;
+ DB.settings.promoCategory=$("#st-promo-category").value;
+ DB.settings.promoProduct=$("#st-promo-product").value;
+ DB.settings.promoMin=Math.max(0,+$("#st-promo-min").value||0);
+ normalizePromoSettings();
  DB.stats.baseViews=+$("#st-base").value||0;
  DB.settings.annAr=$("#st-ann-ar").value;DB.settings.annEn=$("#st-ann-en").value;
  DB.settings.areaAr=$("#st-area-ar").value;DB.settings.areaEn=$("#st-area-en").value;
@@ -1207,7 +1263,9 @@ function applyTheme(){const dark=DB.theme==="dark";
 function applyChrome(){applyTheme();const ar=lang()==="ar";
  document.documentElement.lang=ar?"ar":"en";document.documentElement.dir=ar?"rtl":"ltr";
  document.title=ar?"Sandy-Store | ميكب وإكسسوارات وعناية":"Sandy-Store | Makeup, Accessories & Care";
- const ann=t(DB.settings.annAr,DB.settings.annEn);
+ let ann=t(DB.settings.annAr,DB.settings.annEn);
+ if(!DB.settings.promoEnabled&&DB.settings.promo&&ann.toUpperCase().includes(String(DB.settings.promo).toUpperCase()))
+  ann=t("توصيل داخل الجيزة — الدفع عند الاستلام أو إنستاباي","Delivery in Giza — Cash on delivery or InstaPay");
  $("#announce").textContent=(ann+"   •   ").repeat(4);
  $("#langbtn").textContent=ar?"EN":"عربي";
  $("#hsearch").placeholder=t("ابحثي عن منتج أو براند...","Search products or brands...");
