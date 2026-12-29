@@ -369,6 +369,32 @@ footer{margin-top:34px;padding:32px 0 18px}.fgrid{gap:20px}footer h4{font-size:1
  .wafloat{bottom:66px}
 }
 @media(min-width:861px) and (max-width:1100px){.grid{grid-template-columns:repeat(4,1fr)}}
+
+/* compact checkout */
+.co-head{padding:12px 0 0}.co-head h1{font-size:20px}.co-head p{font-size:12px;margin-top:2px}
+.checkout-grid{gap:12px;padding:12px 0 28px}
+.co-panel{padding:13px;border-radius:15px}.co-panel h3{font-size:15px;margin-bottom:10px}
+.co-panel .field{margin-bottom:9px}.co-panel .field label{font-size:12px;margin-bottom:4px}
+.co-panel input,.co-panel textarea{font-size:13.5px;padding:8px 10px;border-radius:10px}
+.co-panel textarea{rows:2;min-height:52px;resize:vertical}
+.co-panel .frow{gap:9px}
+.co-pay{margin-top:12px!important}
+.co-pay .payopt{padding:10px 12px;margin-bottom:8px;border-radius:13px;gap:9px;align-items:center}
+.co-pay .payopt b{font-size:13.5px}.co-pay .payopt small{font-size:11.5px;line-height:1.45}
+.paydot{width:19px;height:19px;border-radius:50%;border:2px solid var(--line);background:#fff;flex-shrink:0;transition:.2s}
+.payopt.on .paydot{border-color:var(--pink);background:var(--pink);box-shadow:inset 0 0 0 3px #fff}
+.co-pay .copyline{margin-top:7px;gap:7px}.co-pay .copyline code{padding:6px 10px;font-size:14px;border-radius:9px}
+.co-pay .copyline button{padding:7px 12px;font-size:12.5px;border-radius:9px}
+.co-items{margin-bottom:12px!important}
+.co-items .citem{gap:9px;padding:7px 0}.co-items .citem img{width:40px!important;height:40px!important;border-radius:9px}
+.co-items .citem h4{font-size:12.5px;line-height:1.4}.co-items .citem b{font-size:13px;white-space:nowrap}
+.co-summary .panel{padding:13px;border-radius:15px}.co-summary .panel h3{font-size:15px;margin-bottom:8px}
+.co-summary .sumrow{padding:5px 0;font-size:13px}.co-summary .sumrow.total{font-size:16.5px;padding-top:9px;margin-top:5px}
+.co-summary .promo{margin:8px 0;gap:7px}.co-summary .promo input{font-size:13px;padding:8px 10px}
+.co-summary .promo .btn{padding:8px 16px;font-size:13px}
+.co-place{margin-top:12px!important;padding:11px 20px;font-size:14px}
+.co-note{font-size:11.5px!important;margin-top:8px!important}
+@media(max-width:860px){.checkout-grid{gap:10px;padding:10px 0 24px}.co-head h1{font-size:19px}}
 </style>
 </head>
 <body>
@@ -674,7 +700,7 @@ function summaryHTML(showPromo){const x=totals();const gift=DB.features.giftThre
  <div class="sumrow"><span>${t("الشحن","Shipping")}</span><b style="color:var(--green)">${t("مجاني","Free")}</b></div>
  ${showPromo?`<div class="promo"><input id="promo-in" placeholder="${t("كود الخصم","Promo code")}" value="${esc(DB.promoApplied)}"><button class="btn" onclick="applyPromo()">${t("تطبيق","Apply")}</button></div>`:""}
  <div class="sumrow total"><span>${t("الإجمالي","Total")}</span><b>${money(x.total)}</b></div></div>`}
-function applyPromo(){const v=($("#promo-in").value||"").trim().toUpperCase();
+function applyPromo(){saveCo();const v=($("#promo-in").value||"").trim().toUpperCase();
  if(v===String(DB.settings.promo).toUpperCase()){DB.promoApplied=v;save();toast(t("اتطبق خصم "+DB.settings.promoPct+"%","Discount applied"))}
  else{DB.promoApplied="";save();toast(t("الكود غير صحيح","Invalid code"))}router()}
 function viewCart(){const items=cartItems();
@@ -691,32 +717,40 @@ function viewCart(){const items=cartItems();
 function setQty(id,q){const p=prod(id);if(q<=0)delete DB.cart[id];else DB.cart[id]=Math.min(q,p?p.stock:q);save();updateBadges();router()}
 function removeItem(id){delete DB.cart[id];save();updateBadges();toast(t("اتشال من السلة","Removed from cart"));router()}
 let payMethod="cash";
+let coForm={name:"",phone:"",addr:"",notes:""};
+function saveCo(){const g=id=>{const e=document.getElementById(id);return e?e.value:null};
+ const n=g("co-name"),ph=g("co-phone"),a=g("co-addr"),nt=g("co-notes");
+ if(n!==null)coForm.name=n;if(ph!==null)coForm.phone=ph;if(a!==null)coForm.addr=a;if(nt!==null)coForm.notes=nt}
+function setPay(m){saveCo();payMethod=m;
+ document.querySelectorAll(".payopt").forEach(el=>el.classList.toggle("on",el.dataset.pay===m));
+ document.querySelectorAll(".paynum").forEach(el=>{el.style.display=el.id==="pay-num-"+m?"flex":"none"})}
+
 function waLink(text){const num="20"+String(DB.settings.phone).replace(/^0/,"").replace(/\D/g,"");
  return "https://wa.me/"+num+"?text="+encodeURIComponent(text)}
 function viewCheckout(){const items=cartItems();
  if(!items.length){go("#/cart");return}
- setView(`<div class="pagehead"><h1>${t("إتمام <i>الطلب</i>","<i>Checkout</i>")}</h1><p>${t("التوصيل داخل الجيزة — بدون مصاريف شحن","Delivery in Giza — no shipping fee")}</p></div>
- <div class="two"><div>
- <div class="panel"><h3>${t("بيانات التوصيل","Delivery Details")}</h3>
-  <div class="frow"><div class="field"><label>${t("الاسم بالكامل","Full name")} *</label><input id="co-name" autocomplete="name"></div>
-  <div class="field"><label>${t("رقم الموبايل","Mobile number")} *</label><input id="co-phone" inputmode="tel" dir="ltr" style="text-align:start" placeholder="01xxxxxxxxx"></div></div>
+ saveCo();setView(`<div class="pagehead co-head"><h1>${t("إتمام <i>الطلب</i>","<i>Checkout</i>")}</h1><p>${t("التوصيل داخل الجيزة — بدون مصاريف شحن","Delivery in Giza — no shipping fee")}</p></div>
+ <div class="two checkout-grid"><div>
+ <div class="panel co-panel"><h3>${t("بيانات التوصيل","Delivery Details")}</h3>
+  <div class="frow"><div class="field"><label>${t("الاسم بالكامل","Full name")} *</label><input id="co-name" autocomplete="name" value="${esc(coForm.name)}" oninput="coForm.name=this.value"></div>
+  <div class="field"><label>${t("رقم الموبايل","Mobile number")} *</label><input id="co-phone" inputmode="tel" dir="ltr" style="text-align:start" placeholder="01xxxxxxxxx" value="${esc(coForm.phone)}" oninput="coForm.phone=this.value"></div></div>
   <div class="field"><label>${t("المنطقة","Area")}</label><input value="${t("الجيزة — قرية أبو صير","Giza — Abu Sir village")}" disabled></div>
-  <div class="field"><label>${t("العنوان بالتفصيل","Detailed address")} *</label><textarea id="co-addr" rows="2" placeholder="${t("الشارع، رقم البيت، علامة مميزة","Street, house number, landmark")}"></textarea></div>
-  <div class="field"><label>${t("ملاحظات (اختياري)","Notes (optional)")}</label><input id="co-notes"></div>
+  <div class="field"><label>${t("العنوان بالتفصيل","Detailed address")} *</label><textarea id="co-addr" rows="2" oninput="coForm.addr=this.value" placeholder="${t("الشارع، رقم البيت، علامة مميزة","Street, house number, landmark")}">${esc(coForm.addr)}</textarea></div>
+  <div class="field" style="margin-bottom:0"><label>${t("ملاحظات (اختياري)","Notes (optional)")}</label><input id="co-notes" value="${esc(coForm.notes)}" oninput="coForm.notes=this.value"></div>
  </div>
- <div class="panel" style="margin-top:20px"><h3>${t("طريقة الدفع","Payment Method")}</h3>
+ <div class="panel co-panel co-pay"><h3>${t("طريقة الدفع","Payment Method")}</h3>
   ${[["cash",t("الدفع عند الاستلام","Cash on Delivery"),t("ادفعي كاش لما طلبك يوصلك","Pay cash when your order arrives")],
      ["instapay","InstaPay",t("حوّلي على الرقم ده وابعتيلنا الإيصال واتساب","Transfer to this number and send the receipt on WhatsApp")],
      ["wallet",t("محفظة إلكترونية","Mobile Wallet"),t("حوّلي على الرقم ده وابعتيلنا الإيصال واتساب","Transfer to this number and send the receipt on WhatsApp")]]
-    .map(x=>`<div class="payopt ${payMethod===x[0]?"on":""}" onclick="payMethod='${x[0]}';router()"><div style="flex:1"><b>${x[1]}</b><small>${x[2]}</small>
-     ${x[0]!=="cash"&&payMethod===x[0]?`<div class="copyline"><code>${esc(DB.settings.phone)}</code><button onclick="event.stopPropagation();copyNum()">${t("نسخ الرقم","Copy")}</button></div>`:""}</div>
-     <span style="width:22px;height:22px;border-radius:50%;border:2px solid ${payMethod===x[0]?"var(--pink)":"var(--line)"};background:${payMethod===x[0]?"var(--pink)":"#fff"};flex-shrink:0"></span></div>`).join("")}
+    .map(x=>`<div class="payopt ${payMethod===x[0]?"on":""}" data-pay="${x[0]}" onclick="setPay('${x[0]}')"><div style="flex:1"><b>${x[1]}</b><small>${x[2]}</small>
+     ${x[0]!=="cash"?`<div class="copyline paynum" id="pay-num-${x[0]}" style="display:${payMethod===x[0]?"flex":"none"}"><code>${esc(DB.settings.phone)}</code><button onclick="event.stopPropagation();copyNum()">${t("نسخ الرقم","Copy")}</button></div>`:""}</div>
+     <span class="paydot"></span></div>`).join("")}
  </div></div>
- <div><div class="panel" style="margin-bottom:16px"><h3>${t("منتجاتك","Your Items")}</h3>
-  ${items.map(({p,q})=>`<div class="citem"><img src="${esc(p.imgs[0])}" alt="" style="width:58px;height:58px"><div style="flex:1"><h4>${esc(t(p.ar,p.en))}</h4><small style="color:var(--mut)">× ${q}</small></div><b>${money(p.price*q)}</b></div>`).join("")}</div>
-  ${summaryHTML(true)}
-  <button class="btn full" style="margin-top:16px" onclick="placeOrder()">${t("تأكيد الطلب","Place Order")}</button>
-  <p style="color:var(--mut);font-size:13px;text-align:center;margin-top:11px">${t("بالضغط على تأكيد الطلب أنت توافق على سياسة الاستبدال","By placing the order you agree to the exchange policy")}</p>
+ <div><div class="panel co-panel co-items"><h3>${t("منتجاتك","Your Items")}</h3>
+  ${items.map(({p,q})=>`<div class="citem"><img src="${esc(p.imgs[0])}" alt="" ><div style="flex:1"><h4>${esc(t(p.ar,p.en))}</h4><small style="color:var(--mut)">× ${q}</small></div><b>${money(p.price*q)}</b></div>`).join("")}</div>
+  <div class="co-summary">${summaryHTML(true)}</div>
+  <button class="btn full co-place" onclick="placeOrder()">${t("تأكيد الطلب","Place Order")}</button>
+  <p class="co-note" style="color:var(--mut);text-align:center">${t("بالضغط على تأكيد الطلب أنت توافق على سياسة الاستبدال","By placing the order you agree to the exchange policy")}</p>
  </div></div>`)}
 function copyNum(){const n=DB.settings.phone;
  if(navigator.clipboard)navigator.clipboard.writeText(n).then(()=>toast(t("الرقم اتنسخ","Number copied")));
@@ -738,14 +772,14 @@ function showOrderInstructions(order,msg){window._waUrl=waLink(msg);
  <pre>${esc(msg)}</pre></div>
  <button class="btn full" onclick="window.open(window._waUrl,'_blank');closeModal()">${t("موافق — كملي على واتساب","OK — continue on WhatsApp")}</button>
  <button class="btn ghost full" style="margin-top:10px" onclick="closeModal()">${t("هكمل بعدين","I'll do it later")}</button>`)}
-function placeOrder(){const name=$("#co-name").value.trim(),phone=$("#co-phone").value.trim(),addr=$("#co-addr").value.trim(),notes=$("#co-notes").value.trim();
+function placeOrder(){saveCo();const name=$("#co-name").value.trim(),phone=$("#co-phone").value.trim(),addr=$("#co-addr").value.trim(),notes=$("#co-notes").value.trim();
  if(!name||phone.replace(/\D/g,"").length<10||!addr){toast(t("كملي الاسم والموبايل والعنوان","Fill name, mobile and address"));return}
  const x=totals();const code="SD-"+Math.random().toString(36).slice(2,7).toUpperCase();
  const order={code,name,phone,addr,notes,area:t("الجيزة — قرية أبو صير","Giza — Abu Sir village"),pay:payMethod,
   items:cartItems().map(({p,q})=>({id:p.id,name:t(p.ar,p.en),price:p.price,q})),
   sub:x.sub,disc:x.disc+x.bundle,total:x.total,status:0,date:new Date().toISOString()};
  order.items.forEach(it=>{const p=prod(it.id);if(p)p.stock=Math.max(0,p.stock-it.q)});
- DB.orders.push(order);DB.cart={};DB.promoApplied="";save();updateBadges();
+ DB.orders.push(order);coForm={name:"",phone:"",addr:"",notes:""};DB.cart={};DB.promoApplied="";save();updateBadges();
  const lines=[t("طلب جديد من Sandy-Store","New order from Sandy-Store"),t("الكود: ","Code: ")+code,
   ...order.items.map(i=>"• "+i.name+" ×"+i.q+" = "+money(i.price*i.q)),
   t("الإجمالي: ","Total: ")+money(order.total),t("الاسم: ","Name: ")+name,t("الموبايل: ","Mobile: ")+phone,
