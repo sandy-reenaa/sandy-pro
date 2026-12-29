@@ -231,9 +231,22 @@ footer a:hover{color:var(--pink2)}
 .toast svg{width:18px;height:18px;color:#ff8fbc}
 @keyframes tin{from{opacity:0;transform:translateY(22px) scale(.9)}}
 .fly{position:fixed;z-index:300;border-radius:16px;object-fit:cover;pointer-events:none;box-shadow:0 16px 36px rgba(0,0,0,.32)}
-.modal-bg{position:fixed;inset:0;background:rgba(28,8,20,.55);backdrop-filter:blur(5px);z-index:150;display:grid;place-items:center;padding:18px;animation:vin .3s}
-.modal{background:#fff;border-radius:26px;padding:30px;max-width:480px;width:100%;max-height:90vh;overflow:auto;position:relative;animation:tin .45s cubic-bezier(.2,1.3,.4,1)}
-.modal .x{position:absolute;top:15px;inset-inline-end:15px;width:37px;height:37px;border-radius:50%;background:var(--soft);font-size:18px;font-weight:900}
+.modal-bg{position:fixed;inset:0;background:rgba(28,8,20,.55);backdrop-filter:blur(5px);z-index:150;display:grid;place-items:center;padding:10px;animation:vin .3s}
+.modal{background:#fff;border-radius:26px;padding:30px;max-width:480px;width:100%;max-height:92dvh;overflow:auto;position:relative;animation:tin .45s cubic-bezier(.2,1.3,.4,1)}
+.modal .x{position:absolute;top:12px;inset-inline-end:12px;width:34px;height:34px;border-radius:50%;background:var(--soft);font-size:18px;font-weight:900;z-index:3}
+.modal.order-modal{display:flex;flex-direction:column;padding:16px 16px 14px;overflow:hidden}
+.oi-head{text-align:center;flex:0 0 auto}
+.oi-head .success-ic{width:46px;height:46px;margin:0 auto 7px}
+.oi-head .success-ic svg{width:24px;height:24px}
+.oi-head h2{font-size:19px;font-weight:900;line-height:1.3}
+.oi-head p{color:var(--mut);margin-top:3px;font-size:13.5px}
+.oi-scroll{overflow-y:auto;min-height:0;flex:1 1 auto;-webkit-overflow-scrolling:touch}
+.modal.order-modal .paynote{padding:11px 13px;margin:10px 0 2px;border-radius:14px}
+.modal.order-modal .paynote h4{font-size:14.5px;margin-bottom:5px}
+.modal.order-modal .paynote ol{line-height:1.65;font-size:13px}
+.modal.order-modal .paynote pre{max-height:92px;padding:9px 11px;font-size:12px;line-height:1.6;margin-top:8px}
+.oi-actions{flex:0 0 auto;position:sticky;bottom:0;display:flex;flex-direction:column;gap:8px;padding-top:11px;background:inherit}
+.oi-actions .btn{width:100%;justify-content:center;padding:11px 18px;font-size:14.5px}
 .wheelwrap{text-align:center}
 .wheel{width:262px;height:262px;border-radius:50%;margin:18px auto;position:relative;border:9px solid var(--pink);background:conic-gradient(#e84393 0 60deg,#fff0f6 60deg 120deg,#ff6b9d 120deg 180deg,#fff 180deg 240deg,#c2186b 240deg 300deg,#ffd3e6 300deg 360deg);transition:transform 4.2s cubic-bezier(.12,.8,.16,1)}
 .wheel span{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.4)}
@@ -933,14 +946,14 @@ function showOrderInstructions(order,msg){window._waUrl=waLink(msg);
   :[t("حوّلي مبلغ الطلب ","Transfer the order amount ")+"<b>"+total+"</b>"+t(" على رقم "," to ")+"<b dir=\"ltr\">"+num+"</b>"+t(" عبر "," via ")+(order.pay==="instapay"?"InstaPay":t("المحفظة الإلكترونية","mobile wallet"))+".",
     t("خدي اسكرين شوت لعملية التحويل بعد ما تخلص.","Take a screenshot of the transfer when done."),
     t("دوسي موافق تحت عشان تفتحي واتساب، وابعتيلنا الرسالة الجاهزة دي مع اسكرين التحويل عشان نأكد طلبك ونجهزه فورًا.","Tap OK below to open WhatsApp, and send us this prepared message with the transfer screenshot so we confirm and prepare your order right away.")];
- openModal(`<div style="text-align:center"><div class="success-ic">${ICON.check}</div>
- <h2 style="font-size:23px;font-weight:900">${t("خطوات إتمام طلبك","Steps to complete your order")}</h2>
- <p style="color:var(--mut);margin-top:6px">${t("كود الطلب","Order code")} <b dir="ltr" style="color:var(--pink)">${esc(order.code)}</b>${copyBtn(order.code)}</p></div>
- <div class="paynote"><h4>${order.pay==="cash"?t("الدفع عند الاستلام","Cash on delivery"):t("التحويل والتأكيد","Transfer & confirmation")}</h4>
+ openModal(`<div class="oi-head"><div class="success-ic">${ICON.check}</div>
+ <h2>${t("خطوات إتمام طلبك","Steps to complete your order")}</h2>
+ <p>${t("كود الطلب","Order code")} <b dir="ltr" style="color:var(--pink)">${esc(order.code)}</b>${copyBtn(order.code)}</p></div>
+ <div class="oi-scroll"><div class="paynote"><h4>${order.pay==="cash"?t("الدفع عند الاستلام","Cash on delivery"):t("التحويل والتأكيد","Transfer & confirmation")}</h4>
  <ol>${steps.map(x=>"<li>"+x+"</li>").join("")}</ol>
- <pre>${esc(msg)}</pre></div>
- <button class="btn full" onclick="window.open(window._waUrl,'_blank');closeModal()">${t("موافق — كملي على واتساب","OK — continue on WhatsApp")}</button>
- <button class="btn ghost full" style="margin-top:10px" onclick="closeModal()">${t("هكمل بعدين","I'll do it later")}</button>`)}
+ <pre>${esc(msg)}</pre></div></div>
+ <div class="oi-actions"><button class="btn full" onclick="window.open(window._waUrl,'_blank');closeModal()">${t("موافق — كملي على واتساب","OK — continue on WhatsApp")}</button>
+ <button class="btn ghost full" onclick="closeModal()">${t("هكمل بعدين","I'll do it later")}</button></div>`,"order-modal")}
 function placeOrder(){saveCo();const name=$("#co-name").value.trim(),phone=$("#co-phone").value.trim(),addr=$("#co-addr").value.trim(),notes=$("#co-notes").value.trim();
  if(!name||phone.replace(/\D/g,"").length<10||!addr){toast(t("كملي الاسم والموبايل والعنوان","Fill name, mobile and address"));return}
  const x=totals();const code="SD-"+Math.random().toString(36).slice(2,7).toUpperCase();
@@ -992,7 +1005,7 @@ function viewAbout(){setView(`<div class="pagehead"><h1>${t("عن <i>Sandy-Store
   <a class="btn" style="margin-top:14px" target="_blank" rel="noopener" href="${waLink(t("مرحبًا Sandy-Store، عندي استفسار","Hello Sandy-Store, I have a question"))}">${t("كلمينا واتساب","Chat on WhatsApp")}</a></div>
  </div>`)}
 function closeModal(){$("#modal-root").innerHTML=""}
-function openModal(html){$("#modal-root").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal"><button class="x" onclick="closeModal()">×</button>${html}</div></div>`}
+function openModal(html,cls){$("#modal-root").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal${cls?" "+cls:""}"><button class="x" onclick="closeModal()">×</button>${html}</div></div>`}
 function maybeFirstPopup(){if(!DB.features.firstDiscount||DB.seenFirst)return;DB.seenFirst=true;save();
  setTimeout(()=>openModal(`<div style="text-align:center;padding:8px 0">
  <div class="success-ic">${ICON.spark}</div>
