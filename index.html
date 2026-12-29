@@ -96,6 +96,13 @@ nav.cats a:hover,nav.cats a.on{background:var(--pink);color:#fff}
 .sec-head h2 i{color:var(--pink);font-style:normal}
 .sec-head p{color:var(--mut);font-size:14px;margin-top:2px}
 .sec-head a{color:var(--pink);font-weight:800;white-space:nowrap;font-size:14.5px}
+.allprod-loop{position:relative;display:inline-block;padding:3px 12px 5px;margin-inline:2px}
+.allprod-loop svg.loopring{position:absolute;inset:-3px -2px;width:calc(100% + 4px);height:calc(100% + 6px);overflow:visible;pointer-events:none}
+.allprod-loop svg.loopring ellipse{fill:none;stroke:var(--pink);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:320;stroke-dashoffset:320;animation:loopdraw 3.2s ease-in-out infinite}
+@keyframes loopdraw{0%{stroke-dashoffset:320;opacity:0}12%{opacity:1}55%{stroke-dashoffset:0;opacity:1}82%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-320;opacity:0}}
+.allprod-loop .looparrow{position:absolute;top:-15px;inset-inline-end:-4px;color:var(--pink);font-size:13px;font-weight:900;animation:loopbob 1.1s ease-in-out infinite;pointer-events:none}
+@keyframes loopbob{0%,100%{transform:translateY(0) rotate(18deg)}50%{transform:translateY(4px) rotate(18deg)}}
+@media (prefers-reduced-motion:reduce){.allprod-loop svg.loopring ellipse{animation:none;stroke-dashoffset:0;opacity:.85}.allprod-loop .looparrow{animation:none}}
 .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s,transform .7s}
 .reveal.in{opacity:1;transform:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:18px}
@@ -594,6 +601,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast(
 save();
 const lang=()=>DB.lang||"ar";
 const t=(ar,en)=>lang()==="ar"?ar:en;
+const allProdLoop=()=>`<span class="allprod-loop"><svg class="loopring" viewBox="0 0 120 44" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="60" cy="22" rx="57" ry="19"/></svg><span class="looparrow" aria-hidden="true">➜</span>${t("كل المنتجات","All Products")}</span>`;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>Number(n||0).toLocaleString(lang()==="ar"?"ar-EG":"en-US")+" "+t("ج.م","EGP");
 const prod=id=>DB.products.find(p=>p.id===id);
@@ -879,7 +887,7 @@ function viewHome(){const best=visible().filter(p=>p.flag==="best").concat(visib
  <section class="hero" id="hero">${slides.map((s,i)=>`<div class="slide ${i===0?"on":""}"><img src="${s.img}" alt=""><div class="cap"><h1>${s.h}</h1><p>${s.p}</p><a class="btn" href="${s.c.replace("# /","#/")}">${t("تسوقي دلوقتي","Shop Now")}</a></div></div>`).join("")}
  <div class="dots">${slides.map((_,i)=>`<button class="${i===0?"on":""}" onclick="setSlide(${i})" aria-label="slide"></button>`).join("")}</div></section>
  ${DB.features.recentOrders?recentStrip():""}
- <section class="sec reveal"><div class="sec-head"><div><h2>${t("تسوقي حسب <i>القسم</i>","Shop by <i>Category</i>")}</h2></div><a href="#/shop">${t("كل المنتجات","All products")} ←</a></div>
+ <section class="sec reveal"><div class="sec-head"><div><h2>${t("تسوقي حسب <i>القسم</i>","Shop by <i>Category</i>")}</h2></div><a href="#/shop">${allProdLoop()} ←</a></div>
  <div class="tiles">
   ${[["perfume","images/perfume-lineup.webp"],["skincare","images/skincare-lineup.webp"],["body","images/skinova-mikj.webp"],["makeup","images/makeup-lineup.webp"],["accessories","images/giftbox-1.jpg"]].map(c=>`<div class="tile reveal" onclick="go('#/shop?cat=${c[0]}')"><img src="${c[1]}" alt=""><span>${catName(c[0])}</span></div>`).join("")}
  </div></section>
@@ -918,7 +926,7 @@ function recentStrip(){const names=[t("سارة من الجيزة طلبت سي�
 let shopState={cat:"all",brand:"all",sort:"pop",q:"",limit:12};
 function viewShop(params){if(pendingRestore&&pendingRestore.shop)shopState=JSON.parse(JSON.stringify(pendingRestore.shop));
  else shopState={cat:params.get("cat")||"all",brand:params.get("brand")||"all",sort:params.get("sort")||"pop",q:params.get("q")||"",limit:12};
- setView(`<div class="pagehead"><h1>${t("كل <i>المنتجات</i>","All <i>Products</i>")}</h1><p>${t("ميكب وإكسسوارات وعطور وعناية — توصيل داخل الجيزة","Makeup, accessories, perfume and care — delivery in Giza")}</p></div>
+ setView(`<div class="pagehead"><h1>${allProdLoop()}</h1><p>${t("ميكب وإكسسوارات وعطور وعناية — توصيل داخل الجيزة","Makeup, accessories, perfume and care — delivery in Giza")}</p></div>
  <div class="filters" id="shop-filters"></div><div id="shop-grid"></div>`);
  setTimeout(renderShop,230)}
 function renderShop(){const f=$("#shop-filters");if(!f)return;if(!pendingRestore)shopState.limit=shopState.limit||12;
@@ -978,7 +986,7 @@ function viewProduct(id){const p=prod(id);if(!p||p.hidden){setView(`<div class="
  <ul class="feat">${(lang()==="ar"?p.featAr:p.featEn).map(f=>`<li>${ICON.check}${esc(f)}</li>`).join("")}</ul>
  ${DB.features.lowStock&&p.stock<=10?`<div class="lowstock">${t("متبقي "+p.stock+" فقط في المخزون","Only "+p.stock+" left in stock")}</div>`:`<div style="color:var(--green);font-weight:800;font-size:14px">${p.stock>0?t("متوفر في المخزون","In stock"):t("غير متوفر حاليًا","Out of stock")}</div>`}
  <div class="qtyrow"><div class="qty"><button onclick="pdQty=Math.max(1,pdQty-1);$('#pdq').textContent=pdQty">−</button><b id="pdq">1</b><button onclick="pdQty=Math.min(${p.stock},pdQty+1);$('#pdq').textContent=pdQty">+</button></div>
- <button class="btn" style="flex:1;justify-content:center" ${p.stock<=0?"disabled":""} onclick="addCart('${p.id}',pdQty,this,${"Array.isArray(p.variants)&&p.variants.length?pdVariant:null"})">${ICON.bag.replace('width','data-w')} ${t("أضيفي للسلة","Add to Cart")}</button>
+ <button class="btn" style="flex:1;justify-content:center" ${p.stock<=0?"disabled":""} onclick="addCart('${p.id}',pdQty,this,${Array.isArray(p.variants)&&p.variants.length?"pdVariant":"null"})">${ICON.bag.replace('width','data-w')} ${t("أضيفي للسلة","Add to Cart")}</button>
  <button class="heart ${fav?"on":""}" style="position:static;width:50px;height:50px;border:1.5px solid var(--line)" onclick="toggleFav('${p.id}',this)">${ICON.heart}</button></div>
  <div class="perks" style="grid-template-columns:1fr 1fr;margin:8px 0">
   <div class="perk"><div class="ic">${ICON.truck}</div><div><b>${t("توصيل الجيزة","Giza delivery")}</b><small>${t("بدون مصاريف شحن","No shipping fee")}</small></div></div>
