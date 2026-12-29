@@ -153,6 +153,7 @@ nav.cats a:hover,nav.cats a.on{background:var(--pink);color:#fff}
 .chip{border:1.5px solid var(--line);border-radius:999px;padding:9px 17px;font-weight:800;font-size:14px;transition:.2s;background:#fff}
 .chip:hover{border-color:var(--pink);color:var(--pink)}
 .chip.on{background:var(--pink);color:#fff;border-color:var(--pink)}
+.variants{margin:16px 0}.variants h4{font-size:14.5px;margin-bottom:9px}.vchips{display:flex;flex-wrap:wrap;gap:8px}.vchip{display:inline-flex;align-items:center;gap:8px;border:1.8px solid var(--line);border-radius:999px;padding:6px 14px 6px 8px;font-weight:800;font-size:13.5px;background:var(--bg);transition:.2s}[dir=ltr] .vchip{padding:6px 8px 6px 14px}.vchip img{width:34px;height:34px;border-radius:50%;object-fit:cover}.vchip.on{border-color:var(--pink);color:var(--pink);background:var(--pink-soft);box-shadow:0 4px 14px rgba(232,67,147,.22)}.vnote{color:var(--mut);font-size:13px;font-weight:700;margin-top:8px}.cvar{color:var(--pink);font-weight:800;font-size:13px}
 .pagehead{padding:32px 0 4px}
 .pagehead h1{font-size:clamp(26px,4vw,38px);font-weight:900}
 .pagehead h1 i{color:var(--pink);font-style:normal}
@@ -473,6 +474,27 @@ const REV=[["سارة م.","منتج جميل جدًا وثابت، والتوص
 function P(id,ar,en,brand,cat,price,old,stock,rating,imgs,descAr,descEn,featAr,featEn,flag,likes,views){
  return{id,ar,en,brand,cat,price,old,stock,rating,imgs:imgs.map(x=>"images/"+x),descAr,descEn,featAr,featEn,flag:flag||"",likes,views,hidden:false,
  reviews:[0,1,2].map(i=>{const r=REV[(id.length+i*2)%REV.length];return{name:r[0],text:r[1],stars:r[2]}})}}
+
+const VARIANTS={
+"mud-mask":[{ar:"البحر الميت",en:"Dead Sea",img:"images/variant-mud-deadsea.webp"},{ar:"زبدة الشيا",en:"Shea Butter",img:"images/variant-mud-shea.webp"},{ar:"نقي وطبيعي",en:"Pure & Natural",img:"images/variant-mud-pure.webp"}],
+"bobana-lotion":[{ar:"ورد بري",en:"Wild Roses",img:"images/variant-bobana-wildrose.webp"},{ar:"حليب جوز الهند",en:"Coconut Milk",img:"images/variant-bobana-coconut.webp"},{ar:"فواكه استوائية",en:"Tropical Fruits",img:"images/variant-bobana-tropical.webp"}],
+"acc-sun-moon":[{ar:"شمس",en:"Sun",img:"images/variant-sun-necklace.webp"},{ar:"قمر",en:"Moon",img:"images/variant-moon-necklace.webp"}],
+"acc-heart-double":[{ar:"الوش الأسود",en:"Black face",img:"images/acc-heart-double-black.webp"},{ar:"الوش الأبيض",en:"White face",img:"images/acc-heart-double-white.webp"}],
+"acc-rings-crystal":[{ar:"فراشة",en:"Butterfly"},{ar:"نجمة",en:"Star"},{ar:"وردة",en:"Flower"},{ar:"ورقة شجر",en:"Leaf"},{ar:"تاج",en:"Crown"}],
+"acc-rings-colorful":[{ar:"فراشة ملونة",en:"Colorful butterfly"},{ar:"ورقة شجر ملونة",en:"Colorful leaf"}],
+"acc-rings-white-flower":[{ar:"وردة بيضاء",en:"White flower"},{ar:"لؤلؤ",en:"Pearl"}],
+"acc-rings-butterfly":[{ar:"فراشة",en:"Butterfly"},{ar:"قلب",en:"Heart"},{ar:"ورقة شجر",en:"Leaf"}],
+"acc-rings-bow-planet":[{ar:"فيونكة",en:"Bow"},{ar:"كوكب لؤلؤي",en:"Pearl planet"},{ar:"قمر",en:"Moon"}],
+"acc-rings-pearl-butterfly":[{ar:"فراشة كريستال",en:"Crystal butterfly"},{ar:"لؤلؤ كبير",en:"Large pearl"}]
+};
+const ONE_PIECE=["mud-mask","bobana-lotion","bobana-mask","acc-sun-moon","acc-heart-double","acc-rings-crystal","acc-rings-colorful","acc-rings-white-flower","acc-rings-butterfly","acc-rings-bow-planet","acc-rings-pearl-butterfly","acc-blue-flower-bracelet"];
+const FULL_SET=["assaf-set","gift-box","assaf-collection","ibraq-set","khamrah-set","yara-set","acc-green-stone-chains","acc-gold-flower-set","acc-black-heart-set","acc-tulip-layered","acc-pink-crystal-set","acc-black-crystal-set","acc-bangles-trio","acc-ysl-hearts-set","acc-bamboo-clover-set","acc-three-chains"];
+function applyProductMeta(products){(products||[]).forEach(p=>{
+ if(VARIANTS[p.id]&&(!Array.isArray(p.variants)||!p.variants.length))p.variants=JSON.parse(JSON.stringify(VARIANTS[p.id]));
+ if(ONE_PIECE.includes(p.id)){if(!String(p.descAr).includes("السعر للقطعة الواحدة"))p.descAr+=" السعر للقطعة الواحدة، اختاري النوع اللي يعجبك.";if(!String(p.descEn).includes("Price for one piece"))p.descEn+=" Price for one piece — choose your type."}
+ if(FULL_SET.includes(p.id)){if(!String(p.descAr).includes("السعر للطقم كامل"))p.descAr+=" السعر للطقم كامل بكل قطعه.";if(!String(p.descEn).includes("Price for the full set"))p.descEn+=" Price for the full set, all pieces included."}
+});return products}
+
 function seed(){return{
  products:[
  P("anua-serum","سيروم أنوا للبقع الداكنة نياسيناميد 10 + TXA 4","Anua Dark Spot Niacinamide 10 TXA 4 Serum","Anua","skincare",1450,1750,14,4.9,["anua-1.jpg", "anua-3.webp", "anua-6.webp", "anua-7.webp"],"سيروم خفيف غير لزج يوحد لون البشرة ويقلل البقع الداكنة لنضارة وإشراق واضح من أول أسابيع.","A lightweight non-sticky serum that evens skin tone and fades dark spots for a fresh glow.",["نياسيناميد 10% + TXA 4%","يوحد لون البشرة ويقلل البقع","خفيف وسريع الامتصاص"],["Niacinamide 10% + TXA 4%","Evens tone, fades spots","Lightweight, fast absorbing"],"best",342,5210),
@@ -481,8 +503,8 @@ function seed(){return{
  P("gift-box","بوكس هدايا عطور فاخر","Luxury Perfume Gift Box","Sandy","perfume",1800,2200,5,5,["giftbox-1.jpg", "giftbox-2.webp", "giftbox-3.webp"],"بوكس هدايا فاخر جاهز للإهداء بتغليف راقي يليق بأجمل المناسبات.","A luxurious ready-to-gift perfume box with elegant wrapping.",["جاهز للإهداء فورًا","تغليف فاخر راقي","اختيار آمن للمناسبات"],["Ready to gift","Luxury wrapping","Safe choice for occasions"],"",154,2210),
  P("eva-scrub","مقشر جسم إيفا ناتشورال جلو","Eva Natural Glow Body Scrub","Eva","body",180,240,26,4.7,["eva-1.webp","eva-scrub-2.webp","eva-scrub-3.webp"],"مقشر يوحد لون البشرة وينعمها، غني بفيتامين C وE وB3 وB5 لنعومة وإشراق ملحوظ.","Exfoliates, evens and softens skin with vitamins C, E, B3 and B5.",["فيتامين C وE وB3 وB5","يوحد اللون وينعم","إشراق من أول استخدام"],["Vitamins C, E, B3, B5","Evens and softens","Glow from first use"],"best",421,6830),
  P("arrogate-pink","عطر أروقيت بينك ميني","Arrogate Pink Mini","ASSAF","perfume",350,450,18,4.8,["arrogate-pink-2.webp","arrogate-pink-1.jpg","arrogate-pink-3.webp"],"عطر ميني أنثوي ناعم بحجم عملي للشنطة، رائحة وردية جذابة وثابتة.","A soft feminine mini perfume, bag-friendly with an attractive lasting scent.",["حجم عملي للشنطة","رائحة وردية جذابة","ثبات ممتاز"],["Bag-friendly size","Attractive rosy scent","Excellent longevity"],"new",167,1980),
- P("mud-mask","قناع الطين الطبيعي 3 أنواع","Natural Mud Mask 3 Types","Sandy","skincare",220,300,21,4.6,["mudmask-1.jpg","mudmask-2.webp","mudmask-3.webp"],"قناع طين طبيعي بثلاثة أنواع: نقي وطبيعي، زبدة الشيا، والبحر الميت لتنقية وترطيب البشرة.","Natural mud mask in 3 types: pure, shea butter and Dead Sea.",["3 أنواع: نقي، شيا، بحر ميت","ينقي المسام بعمق","يرطب ويهدئ البشرة"],["3 types: pure, shea, Dead Sea","Deep pore cleansing","Hydrates and soothes"],"",132,1745),
- P("bobana-lotion","لوشن جسم بوبانا بوست 3 روائح","BOBANA Boost Body Lotion","BOBANA","body",160,210,30,4.7,["bobana-lotion-3.webp", "bobana-lotion-1.webp", "bobana-lotion-2.webp"],"لوشن بوبانا بوست بالهيالورونيك أسيد وفيتامين E، بثلاث روائح: ورد بري، حليب جوز الهند، وفواكه استوائية.","BOBANA Boost lotion with hyaluronic acid and vitamin E in 3 scents.",["هيالورونيك أسيد + فيتامين E","3 روائح: ورد بري وجوز هند وفواكه","ترطيب عميق بدون دهنية"],["Hyaluronic acid + vitamin E","3 scents to choose","Deep non-greasy moisture"],"best",389,5920),
+ P("mud-mask","قناع الطين الطبيعي 3 أنواع","Natural Mud Mask 3 Types","Sandy","skincare",220,300,21,4.6,["variant-mud-deadsea.webp","variant-mud-shea.webp","variant-mud-pure.webp","mudmask-1.jpg","mudmask-2.webp","mudmask-3.webp"],"قناع طين طبيعي بثلاثة أنواع: نقي وطبيعي، زبدة الشيا، والبحر الميت لتنقية وترطيب البشرة.","Natural mud mask in 3 types: pure, shea butter and Dead Sea.",["3 أنواع: نقي، شيا، بحر ميت","ينقي المسام بعمق","يرطب ويهدئ البشرة"],["3 types: pure, shea, Dead Sea","Deep pore cleansing","Hydrates and soothes"],"",132,1745),
+ P("bobana-lotion","لوشن جسم بوبانا بوست 3 روائح","BOBANA Boost Body Lotion","BOBANA","body",160,210,30,4.7,["variant-bobana-wildrose.webp","variant-bobana-coconut.webp","variant-bobana-tropical.webp","bobana-lotion-3.webp", "bobana-lotion-1.webp", "bobana-lotion-2.webp"],"لوشن بوبانا بوست بالهيالورونيك أسيد وفيتامين E، بثلاث روائح: ورد بري، حليب جوز الهند، وفواكه استوائية.","BOBANA Boost lotion with hyaluronic acid and vitamin E in 3 scents.",["هيالورونيك أسيد + فيتامين E","3 روائح: ورد بري وجوز هند وفواكه","ترطيب عميق بدون دهنية"],["Hyaluronic acid + vitamin E","3 scents to choose","Deep non-greasy moisture"],"best",389,5920),
  P("eva-nightout","بودي ميست إيفا سينسز نايت أوت 240مل","Eva Senses Night Out Mist 240ml","Eva","perfume",320,400,22,4.8,["eva-nightout-3.webp", "eva-nightout-4.webp"],"فانيليا ومسك وفواكه وزهور، رائحة قوية وثابتة تلفت الانتباه في السهرات.","Vanilla, musk, fruits and flowers — a strong lasting evening scent.",["فانيليا ومسك وفواكه وزهور","قوي وثابت للسهرات","حجم كبير 240مل"],["Vanilla, musk, fruit, flowers","Strong for evenings","Large 240ml size"],"best",310,4470),
  P("eva-redglamour","بودي ميست إيفا سينسز ريد جلامور 240مل","Eva Senses Red Glamour Mist 240ml","Eva","perfume",320,400,20,4.7,["eva-redglamour-3.webp", "eva-redglamour-4.webp"],"فانيليا وعنب وياسمين في مزيج فخم أنثوي يخطف القلوب.","Vanilla, grapes and jasmine in a luxurious feminine blend.",["فانيليا وعنب وياسمين","مزيج فخم أنثوي","ثبات يدوم"],["Vanilla, grape, jasmine","Luxurious feminine blend","Long lasting"],"",205,2810),
  P("eva-goldspell","بودي ميست إيفا سينسز جولد سبيل 240مل","Eva Senses Gold Spell Mist 240ml","Eva","perfume",320,400,19,4.8,["eva-goldspell-3.webp", "eva-goldspell-4.webp"],"مزيج سكري وكمثرى وكراميل، حلو ودافئ وثابت بقوة.","A sugary blend of pear and caramel, sweet, warm and strongly lasting.",["سكري وكمثرى وكراميل","حلو ودافئ","ثابت قوي"],["Sugar, pear, caramel","Sweet and warm","Strong longevity"],"new",178,2405),
@@ -502,7 +524,7 @@ function seed(){return{
  P("dear-cleanser","غسول دير هيدريشن جامبو 400مل","Dear Hydration Facial Cleanser 400ml","Dear","skincare",540,650,15,4.8,["dear-3.webp", "dear-4.webp"],"غسول جامبو 400مل بالساليسيليك والريسفيراترول، ملمس مطفي يقلل اللمعان والدهون الزائدة ومظهر الحبوب.","Jumbo 400ml cleanser with salicylic acid and resveratrol; matte finish that reduces shine, excess oil and the look of blemishes.",["حجم جامبو 400مل","ساليسيليك وريسفيراترول","ملمس مطفي يقلل اللمعان"],["Jumbo 400ml size","Salicylic and resveratrol","Matte finish, less shine"],"offer",189,2730),
  P("acc-heart-double","سلسلة قلب دبل فيس ذهبية","Gold Double-Face Heart Necklace","Sandy","accessories",100,0,10,4.9,["acc-heart-double-black.webp", "acc-heart-double-white.webp"],"سلسلة قلب ذهبية بوجهين، أسود وأبيض، تتلبس على الناحيتين حسب اللوك.","Gold heart necklace with two faces, black and white, wear either side to match your look.",["وجهان: أسود وأبيض", "سلسلة ذهبية رقيقة", "تناسب كل اللوكات"],["Two faces: black and white", "Delicate gold chain", "Matches every look"],"best",48,0),
  P("acc-blue-flower-bracelet","أنسيال ورد أزرق ذهبي","Blue Flower Gold Bracelet Set","Sandy","accessories",135,0,10,4.8,["acc-blue-flower-bracelet.webp"],"أنسيال ذهبي بورود زرقاء وفروع رقيقة، لمسة ملونة أنيقة على الإيد.","Gold bracelet with blue flowers and delicate vines, an elegant pop of color.",["ورود زرقاء مميزة", "تصميم فروع رقيق", "قفل قابل للتعديل"],["Distinctive blue flowers", "Delicate vine design", "Adjustable clasp"],"new",21,0),
- P("acc-sun-moon","سلاسل الشمس والقمر البيضاء","Sun and Moon White Enamel Necklaces","Sandy","accessories",100,0,10,4.8,["acc-sun-moon-necklaces.webp"],"سلسلتان ذهبيتان بدلايات دائرية بيضاء، واحدة شمس وواحدة قمر، شياكة هادية ومميزة.","Two gold necklaces with white round pendants, sun and moon, calm distinctive elegance.",["دلايتا شمس وقمر", "مينا بيضاء أنيقة", "تتلبس لوحدها أو مع بعض"],["Sun and moon pendants", "Elegant white enamel", "Wear alone or together"],"new",33,0),
+ P("acc-sun-moon","سلاسل الشمس والقمر البيضاء","Sun and Moon White Enamel Necklaces","Sandy","accessories",100,0,10,4.8,["variant-sun-necklace.webp","variant-moon-necklace.webp","acc-sun-moon-necklaces.webp"],"سلسلتان ذهبيتان بدلايات دائرية بيضاء، واحدة شمس وواحدة قمر، شياكة هادية ومميزة.","Two gold necklaces with white round pendants, sun and moon, calm distinctive elegance.",["دلايتا شمس وقمر", "مينا بيضاء أنيقة", "تتلبس لوحدها أو مع بعض"],["Sun and moon pendants", "Elegant white enamel", "Wear alone or together"],"new",33,0),
  P("acc-deer-pink","سلسلة الغزالة بحجر وردي","Deer Antler Pink Gem Necklace","Sandy","accessories",135,0,10,4.9,["acc-deer-pink-necklace.webp"],"سلسلة ذهبية على شكل قرون غزالة مرصعة بالكريستال وحجر وردي على شكل دمعة.","Gold deer-antler necklace studded with crystals and a teardrop pink gem.",["قرون غزالة بالكريستال", "حجر وردي دمعة", "تصميم ملفت ومميز"],["Crystal antlers", "Teardrop pink gem", "Eye-catching design"],"best",57,0),
  P("acc-green-stone-chains","طقم سلاسل ذهبية بحجر أخضر","Gold Chains Set with Green Stone","Sandy","accessories",350,0,10,4.9,["acc-green-stone-chains.webp"],"طقم سلاسل ذهبية بأشكال مختلفة وسلسلة بحجر أخضر مستطيل، فخامة متكاملة.","Set of varied gold chains including one with a rectangular green stone.",["سلاسل بأشكال متنوعة", "حجر أخضر مستطيل", "طقم متكامل جاهز"],["Varied chain styles", "Rectangular green stone", "Complete ready set"],"best",64,0),
  P("acc-gold-flower-set","طقم سلاسل الورد الذهبي","Gold Flower Chain Set","Sandy","accessories",210,0,10,4.8,["acc-gold-flower-set.webp"],"طقم ذهبي من ثلاث سلاسل: حبل مضفر وورد ذهبي وسلسلة ناعمة، تنسيق جاهز بدون تفكير.","Gold set of three chains: rope, gold flowers and a smooth snake chain.",["3 سلاسل متناسقة", "ورد ذهبي بارز", "تنسيق جاهز للبس"],["3 matching chains", "Raised gold flowers", "Ready-to-wear styling"],"new",29,0),
@@ -533,6 +555,7 @@ function seed(){return{
 }}
 let DB;
 try{const raw=localStorage.getItem(KEY);DB=raw?JSON.parse(raw):seed();if(!DB||!Array.isArray(DB.products)||!DB.products.length)DB=seed();else{const sd=seed();sd.products.forEach(sp=>{if(!DB.products.find(x=>x.id===sp.id))DB.products.push(sp)})}}catch(e){DB=seed()}
+applyProductMeta(DB.products);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast(t("مساحة التخزين ممتلئة","Storage is full"))}};
 save();
 const lang=()=>DB.lang||"ar";
@@ -542,7 +565,9 @@ const money=n=>Number(n||0).toLocaleString(lang()==="ar"?"ar-EG":"en-US")+" "+t(
 const prod=id=>DB.products.find(p=>p.id===id);
 const visible=()=>DB.products.filter(p=>!p.hidden);
 const cartCount=()=>Object.values(DB.cart).reduce((a,b)=>a+b,0);
-const cartItems=()=>Object.entries(DB.cart).map(([id,q])=>({p:prod(id),q})).filter(x=>x.p);
+const cartKey=(id,vi)=>vi==null||vi===""?id:id+"::"+vi;
+const variantOf=(p,vi)=>p&&Array.isArray(p.variants)&&p.variants.length?p.variants[Number(vi)||0]||p.variants[0]:null;
+const cartItems=()=>Object.entries(DB.cart).map(([key,q])=>{const[id,vi]=key.split("::");const p=prod(id);const variant=variantOf(p,vi);return{key,id,p,q,vi:variant?(Number(vi)||0):null,variant}}).filter(x=>x.p);
 function totals(){const items=cartItems();const sub=items.reduce((a,x)=>a+x.p.price*x.q,0);
  let disc=0;if(DB.promoApplied)disc+=Math.round(sub*DB.settings.promoPct/100);
  let bundle=0;if(DB.features.bundle&&cartCount()>=3)bundle=Math.round(sub*.05);
@@ -558,7 +583,7 @@ function applyServerState(d){if(!d)return;
  if(Array.isArray(d.products)&&d.products.length){DB.products=d.products;
   const sd=seed();let merged=false;
   sd.products.forEach(sp=>{if(!DB.products.find(x=>x.id===sp.id)){DB.products.push(sp);merged=true}});
-  if(merged)setTimeout(scheduleSync,50)}
+  applyProductMeta(DB.products);if(merged)setTimeout(scheduleSync,50)}
  if(d.settings)DB.settings=Object.assign({},DB.settings,d.settings);
  if(d.features)DB.features=Object.assign({},DB.features,d.features);
  if(d.adminHash)DB.admin.hash=d.adminHash;
@@ -660,17 +685,19 @@ function cardHTML(p){const off=p.old>p.price?Math.round((1-p.price/p.old)*100):0
  <div class="price"><b>${money(p.price)}</b>${p.old>p.price?`<s>${money(p.old)}</s>`:""}</div>
  ${DB.features.lowStock&&p.stock<=10?`<div class="lowstock">${t("متبقي "+p.stock+" فقط — اطلبي بسرعة","Only "+p.stock+" left")}</div>`:""}
  ${DB.features.showViews?`<div class="viewsline">${ICON.eye} ${Number(p.views).toLocaleString()}</div>`:""}
- <button class="quick" onclick="event.stopPropagation();addCart('${p.id}',1,this)">${t("أضف للسلة","Add to Cart")}</button>
+ <button class="quick" onclick="event.stopPropagation();addCart('${p.id}',1,this)">${Array.isArray(p.variants)&&p.variants.length?t("اختاري النوع","Choose Type"):t("أضف للسلة","Add to Cart")}</button>
  </div></article>`}
 function go(h){if(location.hash===h)router();else location.hash=h}
 function toggleFav(id,el){const i=DB.favs.indexOf(id);if(i>=0){DB.favs.splice(i,1);toast(t("اتشال من المفضلة","Removed from favourites"))}else{DB.favs.push(id);const p=prod(id);if(p){p.likes++;scheduleCounters()}toast(t("اتضاف للمفضلة","Added to favourites"))}save();updateBadges();
  if(el)el.classList.toggle("on",DB.favs.includes(id));
  if((location.hash||"").startsWith("#/favourites"))router()}
-function addCart(id,q,el){q=q||1;const p=prod(id);if(!p)return;
+function addCart(id,q,el,vi){q=q||1;const p=prod(id);if(!p)return;
+ if(Array.isArray(p.variants)&&p.variants.length&&vi==null){go("#/product/"+id);toast(t("اختاري النوع اللي يعجبك الأول","Choose your type first"));return}
  if(p.stock<=0){toast(t("المنتج غير متاح حاليًا","Out of stock"));return}
- DB.cart[id]=Math.min((DB.cart[id]||0)+q,p.stock);save();updateBadges(true);
- toast(t("اتضاف للسلة: ","Added: ")+t(p.ar,p.en));
- if(el)flyToCart(p.imgs[0],el);
+ const variant=variantOf(p,vi);const key=cartKey(id,variant?(Number(vi)||0):null);
+ DB.cart[key]=Math.min((DB.cart[key]||0)+q,p.stock);save();updateBadges(true);
+ toast(t("اتضاف للسلة: ","Added: ")+t(p.ar,p.en)+(variant?" — "+t(variant.ar,variant.en):""));
+ if(el)flyToCart((variant&&variant.img)||p.imgs[0],el);
  if(navigator.vibrate)navigator.vibrate(35)}
 function flyToCart(src,fromEl){try{const card=fromEl.closest(".card,.pd,body");const imgEl=card?card.querySelector("img"):null;
  const r=(imgEl||fromEl).getBoundingClientRect(),c=$("#cartbtn").getBoundingClientRect();
@@ -689,11 +716,11 @@ function updateBadges(pulse){const n=cartCount();
  renderNav()}
 function observeReveals(){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.08});
  $$(".reveal").forEach(el=>io.observe(el))}
-let slideIdx=0,slideTimer=null,countTimer=null;
+let slideIdx=0,slideTimer=null,countTimer=null,pendingRestore=null;
 function setView(html){clearInterval(slideTimer);clearInterval(countTimer);
- const v=$("#view");v.innerHTML='<div class="skel"><div></div><div></div></div>';window.scrollTo({top:0,behavior:"instant"});
+ const v=$("#view");v.innerHTML='<div class="skel"><div></div><div></div></div>';if(!pendingRestore)window.scrollTo({top:0,behavior:"instant"});
  setTimeout(()=>{v.innerHTML='<div class="view-anim">'+html+"</div>";observeReveals();afterRender()},190)}
-function afterRender(){}
+function afterRender(){if(pendingRestore&&typeof applyPendingRestore==="function")applyPendingRestore()}
 const BRANDS=["Anua","ASSAF","Bath & Body Works","Eva","BOBANA","Skinova","IBRAQ","Lattafa","Laverne","SHEGLAM","KIARA","VACATION","Dear"];
 function brandCount(b){return visible().filter(p=>p.brand===b).length}
 function viewHome(){const best=visible().filter(p=>p.flag==="best").concat(visible().filter(p=>p.flag!=="best")).slice(0,8);
@@ -743,15 +770,16 @@ function recentStrip(){const names=[t("سارة من الجيزة طلبت سي�
  const fromOrders=DB.orders.slice(-4).map(o=>t("طلب جديد ","New order ")+o.code);
  return `<div class="recentstrip">${fromOrders.concat(names).map(x=>`<div>${esc(x)}</div>`).join("")}</div>`}
 let shopState={cat:"all",brand:"all",sort:"pop",q:"",limit:12};
-function viewShop(params){shopState={cat:params.get("cat")||"all",brand:params.get("brand")||"all",sort:params.get("sort")||"pop",q:params.get("q")||"",limit:12};
+function viewShop(params){if(pendingRestore&&pendingRestore.shop)shopState=JSON.parse(JSON.stringify(pendingRestore.shop));
+ else shopState={cat:params.get("cat")||"all",brand:params.get("brand")||"all",sort:params.get("sort")||"pop",q:params.get("q")||"",limit:12};
  setView(`<div class="pagehead"><h1>${t("كل <i>المنتجات</i>","All <i>Products</i>")}</h1><p>${t("ميكب وإكسسوارات وعطور وعناية — توصيل داخل الجيزة","Makeup, accessories, perfume and care — delivery in Giza")}</p></div>
  <div class="filters" id="shop-filters"></div><div id="shop-grid"></div>`);
  setTimeout(renderShop,230)}
-function renderShop(){const f=$("#shop-filters");if(!f)return;shopState.limit=12;
+function renderShop(){const f=$("#shop-filters");if(!f)return;if(!pendingRestore)shopState.limit=shopState.limit||12;
  const brands=["all",...new Set(visible().map(p=>p.brand))];
- f.innerHTML=CATS.map(c=>`<button class="chip ${shopState.cat===c[0]?"on":""}" onclick="shopState.cat='${c[0]}';renderShop()">${t(c[1],c[2])}</button>`).join("")
- +`<select onchange="shopState.brand=this.value;renderShop()">${brands.map(b=>`<option value="${esc(b)}" ${shopState.brand===b?"selected":""}>${b==="all"?t("كل البراندات","All brands"):esc(b)}</option>`).join("")}</select>`
- +`<select onchange="shopState.sort=this.value;renderShop()">
+ f.innerHTML=CATS.map(c=>`<button class="chip ${shopState.cat===c[0]?"on":""}" onclick="shopState.cat='${c[0]}';shopState.limit=12;renderShop()">${t(c[1],c[2])}</button>`).join("")
+ +`<select onchange="shopState.brand=this.value;shopState.limit=12;renderShop()">${brands.map(b=>`<option value="${esc(b)}" ${shopState.brand===b?"selected":""}>${b==="all"?t("كل البراندات","All brands"):esc(b)}</option>`).join("")}</select>`
+ +`<select onchange="shopState.sort=this.value;shopState.limit=12;renderShop()">
    <option value="pop" ${shopState.sort==="pop"?"selected":""}>${t("الأكثر رواجًا","Most popular")}</option>
    <option value="new" ${shopState.sort==="new"?"selected":""}>${t("الأحدث","Newest")}</option>
    <option value="low" ${shopState.sort==="low"?"selected":""}>${t("السعر: من الأقل","Price: low to high")}</option>
@@ -772,7 +800,7 @@ function renderShopGrid(){const g=$("#shop-grid");if(!g)return;let list=visible(
  ${list.length>shopState.limit?`<div style="text-align:center;margin:28px 0"><button class="btn ghost" onclick="shopState.limit+=12;renderShopGrid()">${t("عرض المزيد","Load More")} (${list.length-shopState.limit})</button></div>`:""}
  <p style="text-align:center;color:var(--mut);font-weight:700;margin-top:10px">${t("عرض "+Math.min(shopState.limit,list.length)+" من "+list.length+" منتج","Showing "+Math.min(shopState.limit,list.length)+" of "+list.length+" products")}</p>`
  :`<div class="empty">${ICON.box}<h3>${t("القسم ده جاي قريب","Coming soon")}</h3><p>${t("بنجهز منتجات جديدة هنا، تابعينا أو شوفي باقي الأقسام.","New products are on the way — check other categories.")}</p><br><a class="btn" href="#/shop">${t("كل المنتجات","All Products")}</a></div>`;
- observeReveals()}
+ observeReveals();if(pendingRestore)applyPendingRestore()}
 function viewOffers(){const list=visible().filter(p=>p.old>p.price).sort((a,b)=>(1-b.price/b.old)-(1-a.price/a.old));
  setView(`<div class="pagehead"><h1>${t("<i>عروض</i> اليوم","Today's <i>Offers</i>")}</h1><p>${t("خصومات حقيقية + كود ","Real discounts + code ")}<b>${esc(DB.settings.promo)}</b>${t(" لخصم إضافي "," for extra ")}${DB.settings.promoPct}%</p></div>
  <section class="sec"><div class="countbar"><div><h2>${t("العرض بينتهي منتصف الليل","Ends at midnight")}</h2><p>${t("الحقي قبل نفاد الكمية","Grab yours before stock runs out")}</p></div>
@@ -783,9 +811,10 @@ function viewBrands(){const all=[...new Set(visible().map(p=>p.brand))];
  setView(`<div class="pagehead"><h1>${t("كل <i>البراندات</i>","All <i>Brands</i>")}</h1><p>${t("اختاري براندك المفضل","Pick your favourite brand")}</p></div>
  <div class="tiles" style="margin-top:24px">${all.map(b=>{const p=visible().find(x=>x.brand===b);
   return `<div class="tile reveal" onclick="go('#/shop?brand=${encodeURIComponent(b)}')"><img src="${esc(p.imgs[0])}" alt=""><span>${esc(b)} · ${brandCount(b)}</span></div>`}).join("")}</div>`)}
-let pdQty=1;
+let pdQty=1,pdVariant=0;
+function selectVariant(i,img,btn){pdVariant=i;$$('.vchip').forEach(b=>b.classList.remove('on'));if(btn)btn.classList.add('on');if(img){const g=$('#galimg');if(g)g.src=img;$$('.thumbs button').forEach(b=>b.classList.toggle('on',b.querySelector('img')&&b.querySelector('img').getAttribute('src')===img))}}
 function viewProduct(id){const p=prod(id);if(!p||p.hidden){setView(`<div class="empty">${ICON.box}<h3>${t("المنتج غير موجود","Product not found")}</h3><br><a class="btn" href="#/shop">${t("كل المنتجات","All Products")}</a></div>`);return}
- p.views++;save();scheduleCounters();pdQty=1;
+ p.views++;save();scheduleCounters();pdQty=1;pdVariant=0;
  const off=p.old>p.price?Math.round((1-p.price/p.old)*100):0;
  const related=visible().filter(x=>x.id!==p.id&&(x.cat===p.cat||x.brand===p.brand)).slice(0,4);
  const fav=DB.favs.includes(p.id);
@@ -799,10 +828,11 @@ function viewProduct(id){const p=prod(id);if(!p||p.hidden){setView(`<div class="
  ${DB.features.showViews?`<div class="viewsline" style="margin-top:7px">${ICON.eye} ${Number(p.views).toLocaleString()} ${t("مشاهدة","views")}</div>`:""}
  <div class="price" style="margin-top:14px"><b style="font-size:30px">${money(p.price)}</b>${p.old>p.price?`<s>${money(p.old)}</s><span class="off-badge" style="position:static">-${off}%</span>`:""}</div>
  <p class="desc">${esc(t(p.descAr,p.descEn))}</p>
+ ${Array.isArray(p.variants)&&p.variants.length?`<div class="variants"><h4>${t("اختاري النوع:","Choose type:")}</h4><div class="vchips">${p.variants.map((v,i)=>`<button type="button" class="vchip ${i===0?"on":""}" onclick="selectVariant(${i},'${esc(v.img||"")}',this)">${v.img?`<img src="${esc(v.img)}" alt="">`:""}${esc(t(v.ar,v.en))}</button>`).join("")}</div><div class="vnote">${t("السعر للقطعة الواحدة من النوع المختار","Price is for one piece of the chosen type")}</div></div>`:""}
  <ul class="feat">${(lang()==="ar"?p.featAr:p.featEn).map(f=>`<li>${ICON.check}${esc(f)}</li>`).join("")}</ul>
  ${DB.features.lowStock&&p.stock<=10?`<div class="lowstock">${t("متبقي "+p.stock+" فقط في المخزون","Only "+p.stock+" left in stock")}</div>`:`<div style="color:var(--green);font-weight:800;font-size:14px">${p.stock>0?t("متوفر في المخزون","In stock"):t("غير متوفر حاليًا","Out of stock")}</div>`}
  <div class="qtyrow"><div class="qty"><button onclick="pdQty=Math.max(1,pdQty-1);$('#pdq').textContent=pdQty">−</button><b id="pdq">1</b><button onclick="pdQty=Math.min(${p.stock},pdQty+1);$('#pdq').textContent=pdQty">+</button></div>
- <button class="btn" style="flex:1;justify-content:center" ${p.stock<=0?"disabled":""} onclick="addCart('${p.id}',pdQty,this)">${ICON.bag.replace('width','data-w')} ${t("أضيفي للسلة","Add to Cart")}</button>
+ <button class="btn" style="flex:1;justify-content:center" ${p.stock<=0?"disabled":""} onclick="addCart('${p.id}',pdQty,this,${"Array.isArray(p.variants)&&p.variants.length?pdVariant:null"})">${ICON.bag.replace('width','data-w')} ${t("أضيفي للسلة","Add to Cart")}</button>
  <button class="heart ${fav?"on":""}" style="position:static;width:50px;height:50px;border:1.5px solid var(--line)" onclick="toggleFav('${p.id}',this)">${ICON.heart}</button></div>
  <div class="perks" style="grid-template-columns:1fr 1fr;margin:8px 0">
   <div class="perk"><div class="ic">${ICON.truck}</div><div><b>${t("توصيل الجيزة","Giza delivery")}</b><small>${t("بدون مصاريف شحن","No shipping fee")}</small></div></div>
@@ -838,16 +868,16 @@ function applyPromo(){saveCo();const v=($("#promo-in").value||"").trim().toUpper
 function viewCart(){const items=cartItems();
  if(!items.length){setView(`<div class="empty">${ICON.bag}<h3>${t("سلتك فاضية","Your cart is empty")}</h3><p>${t("لسه مفيش منتجات، يلا اختاري حاجة تعجبك.","No products yet — pick something you love.")}</p><br><a class="btn" href="#/shop">${t("ابدئي التسوق","Start Shopping")}</a></div>`);return}
  setView(`<div class="pagehead"><h1>${t("سلة <i>التسوق</i>","Shopping <i>Cart</i>")}</h1></div>
- <div class="two"><div class="panel">${items.map(({p,q})=>`<div class="citem">
-  <img src="${esc(p.imgs[0])}" alt="" onclick="go('#/product/${p.id}')" style="cursor:pointer">
-  <div style="flex:1"><h4>${esc(t(p.ar,p.en))}</h4><div class="price"><b>${money(p.price*q)}</b>${q>1?`<small>${money(p.price)} × ${q}</small>`:""}</div>
-  <button class="rm" onclick="removeItem('${p.id}')">${t("إزالة","Remove")}</button></div>
-  <div class="qty"><button onclick="setQty('${p.id}',${q-1})">−</button><b>${q}</b><button onclick="setQty('${p.id}',${q+1})">+</button></div>
+ <div class="two"><div class="panel">${items.map(({p,q,key,variant})=>`<div class="citem">
+  <img src="${esc((variant&&variant.img)||p.imgs[0])}" alt="" onclick="go('#/product/${p.id}')" style="cursor:pointer">
+  <div style="flex:1"><h4>${esc(t(p.ar,p.en))}</h4>${variant?`<div class="cvar">${t("النوع: ","Type: ")}${esc(t(variant.ar,variant.en))}</div>`:""}<div class="price"><b>${money(p.price*q)}</b>${q>1?`<small>${money(p.price)} × ${q}</small>`:""}</div>
+  <button class="rm" onclick="removeItem('${key}')">${t("إزالة","Remove")}</button></div>
+  <div class="qty"><button onclick="setQty('${key}',${q-1})">−</button><b>${q}</b><button onclick="setQty('${key}',${q+1})">+</button></div>
  </div>`).join("")}
  <a href="#/shop" style="color:var(--pink);font-weight:800;display:inline-block;margin-top:16px">← ${t("كملي التسوق","Continue shopping")}</a></div>
  <div>${summaryHTML(true)}<a class="btn full" style="margin-top:16px" href="#/checkout">${t("إتمام الطلب","Checkout")}</a></div></div>`)}
-function setQty(id,q){const p=prod(id);if(q<=0)delete DB.cart[id];else DB.cart[id]=Math.min(q,p?p.stock:q);save();updateBadges();router()}
-function removeItem(id){delete DB.cart[id];save();updateBadges();toast(t("اتشال من السلة","Removed from cart"));router()}
+function setQty(key,q){const p=prod(String(key).split("::")[0]);if(q<=0)delete DB.cart[key];else DB.cart[key]=Math.min(q,p?p.stock:q);save();updateBadges();router()}
+function removeItem(key){delete DB.cart[key];save();updateBadges();toast(t("اتشال من السلة","Removed from cart"));router()}
 let payMethod="cash";
 let coForm={name:"",phone:"",addr:"",notes:""};
 function saveCo(){const g=id=>{const e=document.getElementById(id);return e?e.value:null};
@@ -879,7 +909,7 @@ function viewCheckout(){const items=cartItems();
      <span class="paydot"></span></div>`).join("")}
  </div></div>
  <div><div class="panel co-panel co-items"><h3>${t("منتجاتك","Your Items")}</h3>
-  ${items.map(({p,q})=>`<div class="citem"><img src="${esc(p.imgs[0])}" alt="" ><div style="flex:1"><h4>${esc(t(p.ar,p.en))}</h4><small style="color:var(--mut)">× ${q}</small></div><b>${money(p.price*q)}</b></div>`).join("")}</div>
+  ${items.map(({p,q,variant})=>`<div class="citem"><img src="${esc((variant&&variant.img)||p.imgs[0])}" alt="" ><div style="flex:1"><h4>${esc(t(p.ar,p.en))}</h4>${variant?`<div class="cvar">${t("النوع: ","Type: ")}${esc(t(variant.ar,variant.en))}</div>`:""}<small style="color:var(--mut)">× ${q}</small></div><b>${money(p.price*q)}</b></div>`).join("")}</div>
   <div class="co-summary">${summaryHTML(true)}</div>
   <button class="btn full co-place" onclick="placeOrder()">${t("تأكيد الطلب","Place Order")}</button>
   <p class="co-note" style="color:var(--mut);text-align:center">${t("بالضغط على تأكيد الطلب أنت توافق على سياسة الاستبدال","By placing the order you agree to the exchange policy")}</p>
@@ -915,7 +945,7 @@ function placeOrder(){saveCo();const name=$("#co-name").value.trim(),phone=$("#c
  if(!name||phone.replace(/\D/g,"").length<10||!addr){toast(t("كملي الاسم والموبايل والعنوان","Fill name, mobile and address"));return}
  const x=totals();const code="SD-"+Math.random().toString(36).slice(2,7).toUpperCase();
  const order={code,name,phone,addr,notes,area:t("الجيزة — قرية أبو صير","Giza — Abu Sir village"),pay:payMethod,
-  items:cartItems().map(({p,q})=>({id:p.id,name:t(p.ar,p.en),price:p.price,q})),
+  items:cartItems().map(({p,q,variant,vi})=>({id:p.id,name:t(p.ar,p.en)+(variant?" — "+t(variant.ar,variant.en):""),variant:variant?t(variant.ar,variant.en):"",variantAr:variant?variant.ar:"",variantEn:variant?variant.en:"",variantIndex:vi,price:p.price,q})),
   sub:x.sub,disc:x.disc+x.bundle,total:x.total,status:0,date:new Date().toISOString()};
  order.items.forEach(it=>{const p=prod(it.id);if(p)p.stock=Math.max(0,p.stock-it.q)});
  DB.orders.push(order);sbInsertOrder(order);scheduleSync();coForm={name:"",phone:"",addr:"",notes:""};DB.cart={};DB.promoApplied="";save();updateBadges();
@@ -1095,7 +1125,7 @@ function renderAdminTab(){const el=$("#admin-body");if(!el)return;
   <button class="btn ghost full" style="margin-top:14px" onclick="enrollPasskey()">${devicePasskey()?t("بصمة الجهاز ده مفعّلة — إعادة تفعيل","This device fingerprint is on — re-enable"):t("تفعيل بصمة الجهاز ده","Enable this device fingerprint")}</button></div>`}}
 function toggleHide(id){const p=prod(id);p.hidden=!p.hidden;save();scheduleSync();renderAdminTab()}
 function delProduct(id){if(!confirm(t("حذف المنتج نهائيًا؟","Delete this product permanently?")))return;
- DB.products=DB.products.filter(p=>p.id!==id);delete DB.cart[id];save();scheduleSync();updateBadges();renderAdminTab();toast(t("اتحذف المنتج","Product deleted"))}
+ DB.products=DB.products.filter(p=>p.id!==id);Object.keys(DB.cart).forEach(k=>{if(k===id||k.startsWith(id+'::'))delete DB.cart[k]});save();scheduleSync();updateBadges();renderAdminTab();toast(t("اتحذف المنتج","Product deleted"))}
 function setOrderStatus(code,v){const o=DB.orders.find(x=>x.code===code);if(o){o.status=+v;save();sbUpdateOrder(o);toast(t("اتحدثت حالة الطلب","Order status updated"))}}
 function saveSettings(){DB.settings.phone=$("#st-phone").value.trim()||DB.settings.phone;
  DB.settings.promo=($("#st-promo").value.trim()||"SANDY10").toUpperCase();
@@ -1183,7 +1213,26 @@ function applyChrome(){applyTheme();const ar=lang()==="ar";
  $("#f-rights").textContent=t("كل الحقوق محفوظة","All rights reserved");
  $("#yr").textContent=new Date().getFullYear();
  updateBadges()}
-function router(){maybeWheelBtn();const raw=(location.hash||"#/home").slice(2);const [path,qs]=raw.split("?");
+
+/* ---------- SCROLL / LIST STATE RESTORE ---------- */
+try{if("scrollRestoration" in history)history.scrollRestoration="manual"}catch(e){}
+const LIST_ROUTES=["#/home","#/shop","#/offers","#/brands","#/favourites",""];
+let scrollStates={};try{scrollStates=JSON.parse(sessionStorage.getItem("sandy_scroll_v1")||"{}")}catch(e){}
+let routeStack=[],lastRoute=null;
+const isListRoute=h=>LIST_ROUTES.some(r=>h===r||h.startsWith(r+"?"));
+function saveScrollState(route){if(!route||!isListRoute(route))return;
+ scrollStates[route]={y:window.scrollY||0,shop:route.startsWith("#/shop")?JSON.parse(JSON.stringify(shopState)):null,ts:Date.now()};
+ try{sessionStorage.setItem("sandy_scroll_v1",JSON.stringify(scrollStates))}catch(e){}}
+function applyPendingRestore(){if(!pendingRestore)return;const y=pendingRestore.y||0;
+ const goY=()=>window.scrollTo({top:y,behavior:"instant"});
+ goY();setTimeout(goY,120);setTimeout(goY,450);setTimeout(()=>{goY();pendingRestore=null},900)}
+function router(){maybeWheelBtn();
+ const curHash=location.hash||"#/home";
+ if(lastRoute&&lastRoute!==curHash)saveScrollState(lastRoute);
+ const isBack=routeStack.length>1&&routeStack[routeStack.length-2]===curHash;
+ if(isBack)routeStack.pop();else if(routeStack[routeStack.length-1]!==curHash)routeStack.push(curHash);
+ pendingRestore=(isListRoute(curHash)&&(isBack||(lastRoute||"").startsWith("#/product/"))&&scrollStates[curHash])?scrollStates[curHash]:null;
+ lastRoute=curHash;const raw=(location.hash||"#/home").slice(2);const [path,qs]=raw.split("?");
  const params=new URLSearchParams(qs||"");renderNav();
  if(path===""||path==="home")viewHome();
  else if(path==="shop")viewShop(params);
