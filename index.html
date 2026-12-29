@@ -392,8 +392,15 @@ nav.cats{padding:0 0 7px;gap:2px}nav.cats a{font-size:12.5px;padding:6px 11px}
 .filters{gap:7px;margin:12px 0}.chip{padding:7px 13px;font-size:12.5px}.filters select,.filters input{min-width:0;flex:1 1 140px;padding:9px 12px;font-size:13px}
 .pd{gap:26px;padding:16px 0}.gal-main{aspect-ratio:4/5;border-radius:16px}.thumbs button{width:56px;height:56px;border-radius:10px}
 .pd h1{font-size:21px}.pd .desc{font-size:13.5px;line-height:1.7;margin:9px 0}.feat li{padding:4px 0;font-size:13.5px}
-.qtyrow{gap:9px;margin:14px 0;flex-wrap:nowrap}.qty button{width:36px;height:42px;font-size:18px}.qty b{min-width:26px;font-size:15px}
-.qtyrow .btn{flex:1;justify-content:center;white-space:nowrap;padding:12px 14px}
+.qtyrow{gap:10px;margin:16px 0;flex-wrap:nowrap;align-items:stretch}
+.qtyrow .qty{height:52px;border-radius:10px;flex:0 0 auto;background:transparent}
+.qtyrow .qty button{width:38px;height:50px;font-size:19px}.qtyrow .qty b{min-width:28px;font-size:16px}
+.qtyrow .atc-btn{flex:1;min-width:0;height:52px;border-radius:10px;padding:0 16px;justify-content:center;white-space:nowrap;font-size:15.5px;gap:8px;box-shadow:0 6px 16px rgba(232,67,147,.28)}
+.qtyrow .atc-btn svg{width:20px;height:20px;flex:0 0 auto}
+.qtyrow .pd-heart{position:static;width:52px;height:52px;flex:0 0 auto;border-radius:10px;border:1.5px solid var(--line);box-shadow:none;background:transparent}
+html[data-theme="dark"] .qtyrow .pd-heart{background:transparent}
+.qtyrow .pd-heart svg{width:21px;height:21px}
+@media(max-width:560px){.qtyrow{gap:8px}.qtyrow .qty button{width:32px}.qtyrow .qty b{min-width:24px;font-size:15px}.qtyrow .atc-btn{font-size:14.5px;padding:0 10px}}
 .panel{padding:16px}.citem{gap:11px;padding:11px 0}.citem img{width:58px;height:58px;border-radius:11px}
 footer{margin-top:34px;padding:32px 0 18px}.fgrid{gap:20px}footer h4{font-size:15px;margin-bottom:9px}footer a,footer p{font-size:12.5px;padding:3px 0}
 .bottomnav a{font-size:10px;padding:6px 0 5px;gap:1px}.bottomnav a svg{width:20px;height:20px}
@@ -1040,8 +1047,8 @@ function viewProduct(id){const p=prod(id);if(!p||p.hidden){setView(`<div class="
  <ul class="feat">${(lang()==="ar"?p.featAr:p.featEn).map(f=>`<li>${ICON.check}${esc(f)}</li>`).join("")}</ul>
  ${DB.features.lowStock&&p.stock<=10?`<div class="lowstock">${t("متبقي "+p.stock+" فقط في المخزون","Only "+p.stock+" left in stock")}</div>`:`<div style="color:var(--green);font-weight:800;font-size:14px">${p.stock>0?t("متوفر في المخزون","In stock"):t("غير متوفر حاليًا","Out of stock")}</div>`}
  <div class="qtyrow"><div class="qty"><button onclick="pdQty=Math.max(1,pdQty-1);$('#pdq').textContent=pdQty">−</button><b id="pdq">1</b><button onclick="pdQty=Math.min(${p.stock},pdQty+1);$('#pdq').textContent=pdQty">+</button></div>
- <button class="btn" style="flex:1;justify-content:center" ${p.stock<=0?"disabled":""} onclick="addCart('${p.id}',pdQty,this,${Array.isArray(p.variants)&&p.variants.length?"pdVariant":"null"})">${ICON.bag.replace('width','data-w')} ${t("أضيفي للسلة","Add to Cart")}</button>
- <button class="heart ${fav?"on":""}" style="position:static;width:50px;height:50px;border:1.5px solid var(--line)" onclick="toggleFav('${p.id}',this)">${ICON.heart}</button></div>
+ <button class="btn atc-btn" ${p.stock<=0?"disabled":""} onclick="addCart('${p.id}',pdQty,this,${Array.isArray(p.variants)&&p.variants.length?"pdVariant":"null"})">${ICON.bag} ${t("أضيفي للسلة","Add to Cart")}</button>
+ <button class="heart pd-heart ${fav?"on":""}" aria-label="${t("المفضلة","Favourite")}" onclick="toggleFav('${p.id}',this)">${ICON.heart}</button></div>
  <div class="perks" style="grid-template-columns:1fr 1fr;margin:8px 0">
   <div class="perk"><div class="ic">${ICON.truck}</div><div><b>${t("توصيل الجيزة","Giza delivery")}</b><small>${t("بدون مصاريف شحن","No shipping fee")}</small></div></div>
   <div class="perk"><div class="ic">${ICON.cash}</div><div><b>${t("الدفع عند الاستلام","Cash on delivery")}</b><small>${t("أو إنستاباي / محفظة","Or InstaPay / wallet")}</small></div></div></div>
@@ -1543,40 +1550,94 @@ function applyChrome(){applyTheme();const ar=lang()==="ar";
 try{if("scrollRestoration" in history)history.scrollRestoration="manual"}catch(e){}
 const LIST_ROUTES=["#/home","#/shop","#/offers","#/brands","#/favourites",""];
 /* ---------- SNOWFALL EFFECT (admin toggle: features.snowfall, default ON) ---------- */
-let snowCanvas=null,snowCtx=null,snowFlakes=[],snowRaf=null,snowLast=0;
+let snowCanvas=null,snowCtx=null,snowFlakes=[],snowRaf=null,snowLast=0,snowDPR=1;
 const snowReduced=()=>{try{return window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){return false}};
 const snowOnCheckout=()=>{const raw=(location.hash||"").replace(/^#\/?/,"");return raw.split("?")[0]==="checkout"};
 const snowEnabled=()=>!snowOnCheckout()&&!document.body.classList.contains("tryon-open")&&(!DB.features||DB.features.snowfall!==false);
-function snowResize(){if(!snowCanvas)return;snowCanvas.width=window.innerWidth;snowCanvas.height=window.innerHeight}
+function snowResize(){if(!snowCanvas)return;snowDPR=Math.min(2,window.devicePixelRatio||1);
+ snowCanvas.width=Math.round(window.innerWidth*snowDPR);snowCanvas.height=Math.round(window.innerHeight*snowDPR);
+ if(snowCtx)snowCtx.setTransform(snowDPR,0,0,snowDPR,0,0)}
 function snowMakeFlakes(){const n=Math.max(24,Math.min(36,Math.round(window.innerWidth/32)));snowFlakes=[];
  /* Mostly original soft dots (~85%), a few hexagonal crystals mixed in (~15%, spread evenly) */
  const crystalCount=Math.round(n*.15);
  for(let i=0;i<n;i++){const crystal=Math.floor((i+1)*crystalCount/n)>Math.floor(i*crystalCount/n);snowFlakes.push({crystal,x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,
   size:crystal?8+Math.random()*6:.8+Math.random()*1.9,sp:.22+Math.random()*.5,ph:Math.random()*Math.PI*2,amp:8+Math.random()*22,
   sway:.4+Math.random()*.7,op:.45+Math.random()*.45,pink:Math.random()<.25,
-  rot:Math.random()*Math.PI*2,rotSp:(Math.random()<.5?-1:1)*(.0015+Math.random()*.004)})}}
-function drawSnowflake(x,y,size,rot,color){const R=size/2,c=snowCtx;c.save();c.translate(x,y);c.rotate(rot);
- c.strokeStyle=color;c.lineWidth=Math.max(.8,size*.09);c.lineCap="round";c.lineJoin="round";
- for(let a=0;a<6;a++){c.save();c.rotate(a*Math.PI/3);c.beginPath();
-  c.moveTo(0,0);c.lineTo(0,-R);
-  c.moveTo(0,-R*.42);c.lineTo(-R*.24,-R*.64);c.moveTo(0,-R*.42);c.lineTo(R*.24,-R*.64);
-  c.moveTo(0,-R*.68);c.lineTo(-R*.16,-R*.86);c.moveTo(0,-R*.68);c.lineTo(R*.16,-R*.86);
-  c.stroke();c.restore()}
- c.beginPath();for(let a=0;a<6;a++){const ang=a*Math.PI/3-Math.PI/2,px=Math.cos(ang)*R*.2,py=Math.sin(ang)*R*.2;
-  if(a===0)c.moveTo(px,py);else c.lineTo(px,py)}c.closePath();c.stroke();c.restore()}
+  rot:Math.random()*Math.PI*2,rotSp:(Math.random()<.5?-1:1)*(.0015+Math.random()*.004),sv:i%3})}}
+/* Hexagonal crystals are pre-rendered once as high-resolution translucent
+   sprites (3 dendrite variants, icy + pink), then drawn scaled/rotated.
+   The fill stays semi-transparent so the product shows through the crystal,
+   like real ice refracting what is behind it. Count/size/speed unchanged. */
+let snowSprites=null;
+function snowTaper(c,x1,y1,x2,y2,w1,w2,fill,edge){const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+ c.beginPath();c.moveTo(x1+nx*w1,y1+ny*w1);c.lineTo(x2+nx*w2,y2+ny*w2);
+ c.lineTo(x2-nx*w2,y2-ny*w2);c.lineTo(x1-nx*w1,y1-ny*w1);c.closePath();
+ c.fillStyle=fill;c.fill();c.strokeStyle=edge;c.lineWidth=1.4;c.stroke()}
+function snowHex(c,r,fill,edge,lw){c.beginPath();
+ for(let a=0;a<6;a++){const ang=a*Math.PI/3-Math.PI/2,px=Math.cos(ang)*r,py=Math.sin(ang)*r;
+  if(a===0)c.moveTo(px,py);else c.lineTo(px,py)}
+ c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=edge;c.lineWidth=lw;c.stroke()}
+function makeSnowSprite(v,pink){const S=192,C=S/2,R=70,cv=document.createElement("canvas");
+ cv.width=S;cv.height=S;const c=cv.getContext("2d");if(!c)return cv;
+ const edge=pink?"rgba(232,130,182,.60)":"rgba(126,184,240,.62)";
+ const glow=c.createRadialGradient(C,C,0,C,C,94);
+ glow.addColorStop(0,pink?"rgba(255,205,230,.40)":"rgba(205,235,255,.46)");
+ glow.addColorStop(.55,pink?"rgba(244,143,193,.16)":"rgba(165,215,255,.18)");
+ glow.addColorStop(1,"rgba(255,255,255,0)");
+ c.fillStyle=glow;c.beginPath();c.arc(C,C,94,0,Math.PI*2);c.fill();
+ c.translate(C,C);c.lineCap="round";c.lineJoin="round";
+ const pats=[[[.30,.40],[.48,.34],[.66,.25],[.82,.16]],
+             [[.36,.36],[.55,.30],[.72,.21],[.86,.13]],
+             [[.27,.34],[.44,.38],[.62,.28],[.79,.18]]][v];
+ const ang=[.82,.74,.90][v];
+ for(let a=0;a<6;a++){c.save();c.rotate(a*Math.PI/3);
+  const fill=c.createLinearGradient(0,0,0,-R);
+  fill.addColorStop(0,"rgba(255,255,255,.74)");
+  fill.addColorStop(.55,pink?"rgba(255,190,220,.50)":"rgba(190,228,255,.50)");
+  fill.addColorStop(1,pink?"rgba(244,143,193,.34)":"rgba(150,205,250,.34)");
+  for(const [t,lf] of pats)for(const side of[-1,1]){
+   const bx=side*Math.sin(ang)*lf*R,by=-(t+Math.cos(ang)*lf)*R;
+   snowTaper(c,0,-t*R,bx,by,R*.036,R*.006,fill,edge);
+   if(lf>.27){const mx=bx*.55,my=-t*R+(by+t*R)*.55,sa=ang*.52;
+    snowTaper(c,mx,my,mx+side*Math.sin(sa)*lf*.40*R,my-Math.cos(sa)*lf*.40*R,R*.020,R*.004,fill,edge)}}
+  snowTaper(c,0,-R*.04,0,-R,R*.064,R*.008,fill,edge);
+  c.beginPath();c.moveTo(-R*.020,-R*.12);c.lineTo(-R*.006,-R*.92);
+  c.strokeStyle="rgba(255,255,255,.88)";c.lineWidth=2;c.stroke();
+  c.beginPath();c.moveTo(R*.024,-R*.10);c.lineTo(R*.008,-R*.86);
+  c.strokeStyle=pink?"rgba(232,130,182,.38)":"rgba(110,175,240,.40)";c.lineWidth=1.5;c.stroke();
+  c.beginPath();c.moveTo(0,-R);c.lineTo(R*.058,-R+R*.075);c.lineTo(0,-R+R*.15);c.lineTo(-R*.058,-R+R*.075);
+  c.closePath();c.fillStyle="rgba(255,255,255,.78)";c.fill();c.strokeStyle=edge;c.lineWidth=1.3;c.stroke();
+  c.restore()}
+ const plate=c.createRadialGradient(0,0,0,0,0,R*.26);
+ plate.addColorStop(0,"rgba(255,255,255,.82)");
+ plate.addColorStop(.65,pink?"rgba(255,205,230,.46)":"rgba(195,232,255,.46)");
+ plate.addColorStop(1,pink?"rgba(244,143,193,.30)":"rgba(150,205,250,.30)");
+ snowHex(c,R*.245,plate,edge,2);
+ snowHex(c,R*.158,"rgba(255,255,255,.40)",edge,1.5);
+ snowHex(c,R*.092,"rgba(255,255,255,.58)",edge,1.2);
+ const core=c.createRadialGradient(0,0,0,0,0,R*.12);
+ core.addColorStop(0,"rgba(255,255,255,.96)");core.addColorStop(1,"rgba(255,255,255,0)");
+ c.fillStyle=core;c.beginPath();c.arc(0,0,R*.12,0,Math.PI*2);c.fill();
+ return cv}
+function getSnowSprites(){if(!snowSprites)snowSprites=[0,1,2].map(v=>({ice:makeSnowSprite(v,false),pink:makeSnowSprite(v,true)}));return snowSprites}
+function drawSnowflake(x,y,size,rot,alpha,pink,sv){
+ const spr=getSnowSprites()[sv||0][pink?"pink":"ice"],d=size*192/140,c=snowCtx;
+ c.save();c.translate(x,y);c.rotate(rot);c.globalAlpha=alpha;
+ c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";
+ c.drawImage(spr,-d/2,-d/2,d,d);c.restore()}
 function snowStep(ts){snowRaf=null;
  if(!snowCanvas||!snowCtx||!snowEnabled()||document.visibilityState==="hidden")return;
  const dt=Math.min(50,ts-(snowLast||ts));snowLast=ts;
- const w=snowCanvas.width,h=snowCanvas.height,dark=document.documentElement.dataset.theme==="dark";
+ const w=window.innerWidth,h=window.innerHeight,dark=document.documentElement.dataset.theme==="dark";
  snowCtx.clearRect(0,0,w,h);
  for(const f of snowFlakes){f.y+=f.sp*dt/16.7;f.ph+=.008*f.sway*dt/16.7;f.rot+=f.rotSp*dt;
   const x=f.x+Math.sin(f.ph)*f.amp*.14;
   if(f.y>h+f.size){f.y=-f.size;f.x=Math.random()*w}
   const alpha=dark?f.op:Math.min(1,f.op+.15);
-  snowCtx.shadowColor=dark?"rgba(255,255,255,.65)":"rgba(175,165,205,.6)";snowCtx.shadowBlur=dark?5:3;
   const flakeColor=f.pink?"rgba(244,143,193,"+alpha+")":(dark?"rgba(255,255,255,"+alpha+")":"rgba(205,215,235,"+alpha+")");
-  if(f.crystal)drawSnowflake(x,f.y,f.size,f.rot,flakeColor);
-  else{snowCtx.beginPath();snowCtx.arc(x,f.y,f.size,0,Math.PI*2);snowCtx.fillStyle=flakeColor;snowCtx.fill()}
+  if(f.crystal){snowCtx.shadowBlur=0;drawSnowflake(x,f.y,f.size,f.rot,alpha,f.pink,f.sv)}
+  else{snowCtx.shadowColor=dark?"rgba(255,255,255,.65)":"rgba(175,165,205,.6)";snowCtx.shadowBlur=dark?5:3;
+   snowCtx.beginPath();snowCtx.arc(x,f.y,f.size,0,Math.PI*2);snowCtx.fillStyle=flakeColor;snowCtx.fill()}
   snowCtx.shadowBlur=0}
  snowRaf=requestAnimationFrame(snowStep)}
 function stopSnowfall(){if(snowRaf)cancelAnimationFrame(snowRaf);snowRaf=null;snowLast=0;
