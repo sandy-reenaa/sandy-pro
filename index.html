@@ -483,9 +483,9 @@ html[data-theme="dark"] .livecounter{background:#2a1830}
 .to-stage video,.to-stage>img.to-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .to-stage.mirror video{transform:scaleX(-1)}
 .to-guide{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center}
-.to-guide svg{width:min(46vw,210px);opacity:.75}
+.to-guide svg{height:min(75%,560px);width:auto;max-width:88vw;opacity:.8}
 .to-status{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.65);padding:7px 16px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}
-.to-ring{position:absolute;transform:translate(-50%,-50%);cursor:grab;touch-action:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.45));user-select:none;-webkit-user-drag:none}
+.to-ring{position:absolute;transform:translate(-50%,-50%);cursor:grab;touch-action:none;filter:drop-shadow(0 3px 4px rgba(60,30,10,.5));user-select:none;-webkit-user-drag:none}
 .to-ring.sel{outline:2px dashed rgba(255,255,255,.85);outline-offset:3px;border-radius:12px}
 .to-panel{background:var(--card,#fff);color:var(--ink,#222);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px}
 .to-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
@@ -1631,7 +1631,7 @@ function tryOnHTML(){
   <div class="to-row"><span class="lbl">${t("الصباع:","Finger:")}</span>${TO_FINGERS.map(f=>`<button class="to-chip" data-finger="${f.k}" onclick="setTryOnFinger('${f.k}')">${t(f.ar,f.en)}</button>`).join("")}</div>
   <div class="to-row"><span class="lbl">${t("المقاس:","Size:")}</span><input type="range" id="to-size" min="55" max="180" value="100" oninput="setTryOnSize(this.value)">
   <button class="to-chip" onclick="removeTryOnRing()">${t("شيلي الخاتم","Remove ring")}</button></div>
-  <div class="to-strip" id="to-strip">${TRYON_RINGS.map(id=>{const p=prod(id);return p?`<button title="${esc(t(p.ar,p.en))}" onclick="addTryOnRing('${id}')"><img src="images/tryon-${id}.png" alt=""></button>`:""}).join("")}</div>
+  <div class="to-strip" id="to-strip">${TRYON_RINGS.map(id=>{const p=prod(id);return p?`<button title="${esc(t(p.ar,p.en))}" onclick="addTryOnRing('${id}')"><img src="images/tryon-${id}.png?v=2" alt=""></button>`:""}).join("")}</div>
   <div class="to-actions"><button class="btn ghost" onclick="document.getElementById('to-upload').click()">${t("ارفعي صورة إيدك","Upload hand photo")}</button>
   <button class="btn" onclick="captureTryOn()">${cam} ${t("صوّري النتيجة","Capture")}</button></div>
   <input type="file" id="to-upload" accept="image/*" hidden onchange="tryOnPhoto(this)">
@@ -1650,7 +1650,7 @@ function closeTryOn(){const ov=document.getElementById("tryon-overlay");if(ov)ov
   toState=null}}
 function toStage(){return document.getElementById("to-stage")}
 function addTryOnRing(id){if(!toState||toState.rings.length>=4)return;
- const img=document.createElement("img");img.className="to-ring";img.src="images/tryon-"+id+".png";img.alt="";img.draggable=false;
+ const img=document.createElement("img");img.className="to-ring";img.src="images/tryon-"+id+".png?v=2";img.alt="";img.draggable=false;
  const r={id,el:img,finger:"ring",manual:false,x:50,y:45,w:90,rot:0,adj:1};
  img.addEventListener("pointerdown",e=>{toState.sel=toState.rings.indexOf(r);syncTryOnUI();
   const st=toStage(),rect=st.getBoundingClientRect();r.manual=true;
@@ -1663,7 +1663,7 @@ function addTryOnRing(id){if(!toState||toState.rings.length>=4)return;
 function removeTryOnRing(){if(!toState||!toState.rings.length)return;
  const r=toState.rings.splice(toState.sel,1)[0];r.el.remove();
  toState.sel=Math.max(0,toState.rings.length-1);syncTryOnUI()}
-function setTryOnFinger(k){const r=toState&&toState.rings[toState.sel];if(r){r.finger=k;r.manual=false;syncTryOnUI()}}
+function setTryOnFinger(k){const r=toState&&toState.rings[toState.sel];if(r){r.finger=k;r.manual=false;r.sx=null;syncTryOnUI()}}
 function setTryOnSize(v){const r=toState&&toState.rings[toState.sel];if(r){r.adj=v/100;placeTryOnRing(r)}}
 function syncTryOnUI(){if(!toState)return;const r=toState.rings[toState.sel];
  document.querySelectorAll("#tryon-overlay .to-chip[data-finger]").forEach(b=>b.classList.toggle("on",!!r&&b.dataset.finger===r.finger));
@@ -1702,18 +1702,31 @@ function flipTryOnCam(){if(!toState)return;toState.facing=toState.facing==="envi
 function toCoverMap(vw,vh){const st=toStage(),W=st.clientWidth,H=st.clientHeight;
  const sc=Math.max(W/vw,H/vh),dw=vw*sc,dh=vh*sc;
  return{x:lx=>((lx*dw-(dw-W)/2)/W*100),y:ly=>((ly*dh-(dh-H)/2)/H*100),px:sc,W,H}}
+function toFingerFit(lm,f,flip,vw,vh,map){
+ const a=lm[f.base],b=lm[f.next];if(!a||!b)return null;
+ const ax=flip?1-a.x:a.x,bx=flip?1-b.x:b.x;
+ // sit on base third of proximal segment (between MCP and PIP), centered on finger axis
+ const mx=ax+(bx-ax)*.32,my=a.y+(b.y-a.y)*.32;
+ // finger width from adjacent MCP spacing (5,9,13,17)
+ const mcps=[5,9,13,17].map(i=>lm[i]).filter(Boolean);
+ let gaps=[];for(let i=0;i<mcps.length-1;i++)gaps.push(Math.hypot((mcps[i+1].x-mcps[i].x)*vw,(mcps[i+1].y-mcps[i].y)*vh));
+ const mcpGap=gaps.length?gaps.reduce((s,g)=>s+g,0)/gaps.length:vw*.06;
+ const seg=Math.hypot((bx-ax)*vw,(b.y-a.y)*vh);
+ const fingerW=Math.max(mcpGap*.86,seg*.42)*map.px; // px on stage
+ return{x:map.x(mx),y:map.y(my),
+  w:Math.min(240,Math.max(36,fingerW*1.5)), // cutout wider than finger, ornament centered
+  rot:Math.atan2(b.y-a.y,bx-ax)*180/Math.PI+90}}
 function trackTryOnRings(){const lm=toState.landmarks,v=document.getElementById("to-video");
  if(!lm||!v||!v.videoWidth)return;const map=toCoverMap(v.videoWidth,v.videoHeight);
  const flip=toState.facing==="user";
  toState.rings.forEach(r=>{if(r.manual)return;
   const f=TO_FINGERS.find(x=>x.k===r.finger)||TO_FINGERS[2];
-  let a=lm[f.base],b=lm[f.next];if(!a||!b)return;
-  const ax=flip?1-a.x:a.x,bx=flip?1-b.x:b.x;
-  const mx=ax+(bx-ax)*.45,my=a.y+(b.y-a.y)*.45;
-  r.x=map.x(mx);r.y=map.y(my);
-  const seg=Math.hypot((bx-ax)*v.videoWidth,(b.y-a.y)*v.videoHeight)*map.px;
-  r.w=Math.min(220,Math.max(34,seg*1.25));
-  r.rot=Math.atan2(b.y-a.y,bx-ax)*180/Math.PI+90;
+  const fit=toFingerFit(lm,f,flip,v.videoWidth,v.videoHeight,map);if(!fit)return;
+  if(r.sx==null){r.sx=fit.x;r.sy=fit.y;r.sw=fit.w;r.srot=fit.rot}
+  const L=.35; // smoothing lerp, kills jitter
+  r.sx+=(fit.x-r.sx)*L;r.sy+=(fit.y-r.sy)*L;r.sw+=(fit.w-r.sw)*L;
+  let da=((fit.rot-r.srot+540)%360)-180;r.srot+=da*L;
+  r.x=r.sx;r.y=r.sy;r.w=r.sw;r.rot=r.srot;
   placeTryOnRing(r)})}
 function tryOnPhoto(input){const file=input.files&&input.files[0];if(!file||!toState)return;
  const url=URL.createObjectURL(file);let img=toStage().querySelector(".to-photo");
