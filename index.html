@@ -1499,23 +1499,32 @@ let snowCanvas=null,snowCtx=null,snowFlakes=[],snowRaf=null,snowLast=0;
 const snowReduced=()=>{try{return window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){return false}};
 const snowEnabled=()=>!DB.features||DB.features.snowfall!==false;
 function snowResize(){if(!snowCanvas)return;snowCanvas.width=window.innerWidth;snowCanvas.height=window.innerHeight}
-function snowMakeFlakes(){const n=Math.max(24,Math.min(42,Math.round(window.innerWidth/28)));snowFlakes=[];
+function snowMakeFlakes(){const n=Math.max(24,Math.min(36,Math.round(window.innerWidth/32)));snowFlakes=[];
  for(let i=0;i<n;i++)snowFlakes.push({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,
-  r:.8+Math.random()*1.9,sp:.28+Math.random()*.65,ph:Math.random()*Math.PI*2,amp:8+Math.random()*22,
-  sway:.4+Math.random()*.7,op:.35+Math.random()*.5,pink:Math.random()<.22})}
+  size:6+Math.random()*10,sp:.22+Math.random()*.5,ph:Math.random()*Math.PI*2,amp:8+Math.random()*22,
+  sway:.4+Math.random()*.7,op:.45+Math.random()*.45,pink:Math.random()<.25,
+  rot:Math.random()*Math.PI*2,rotSp:(Math.random()<.5?-1:1)*(.0015+Math.random()*.004)})}
+function drawSnowflake(x,y,size,rot,color){const R=size/2,c=snowCtx;c.save();c.translate(x,y);c.rotate(rot);
+ c.strokeStyle=color;c.lineWidth=Math.max(.8,size*.09);c.lineCap="round";c.lineJoin="round";
+ for(let a=0;a<6;a++){c.save();c.rotate(a*Math.PI/3);c.beginPath();
+  c.moveTo(0,0);c.lineTo(0,-R);
+  c.moveTo(0,-R*.42);c.lineTo(-R*.24,-R*.64);c.moveTo(0,-R*.42);c.lineTo(R*.24,-R*.64);
+  c.moveTo(0,-R*.68);c.lineTo(-R*.16,-R*.86);c.moveTo(0,-R*.68);c.lineTo(R*.16,-R*.86);
+  c.stroke();c.restore()}
+ c.beginPath();for(let a=0;a<6;a++){const ang=a*Math.PI/3-Math.PI/2,px=Math.cos(ang)*R*.2,py=Math.sin(ang)*R*.2;
+  if(a===0)c.moveTo(px,py);else c.lineTo(px,py)}c.closePath();c.stroke();c.restore()}
 function snowStep(ts){snowRaf=null;
  if(!snowCanvas||!snowCtx||!snowEnabled()||document.visibilityState==="hidden")return;
  const dt=Math.min(50,ts-(snowLast||ts));snowLast=ts;
  const w=snowCanvas.width,h=snowCanvas.height,dark=document.documentElement.dataset.theme==="dark";
  snowCtx.clearRect(0,0,w,h);
- for(const f of snowFlakes){f.y+=f.sp*dt/16.7;f.ph+=.008*f.sway*dt/16.7;
+ for(const f of snowFlakes){f.y+=f.sp*dt/16.7;f.ph+=.008*f.sway*dt/16.7;f.rot+=f.rotSp*dt;
   const x=f.x+Math.sin(f.ph)*f.amp*.14;
-  if(f.y>h+6){f.y=-6;f.x=Math.random()*w}
-  snowCtx.beginPath();snowCtx.arc(x,f.y,f.r,0,Math.PI*2);
-  snowCtx.fillStyle=f.pink?"rgba(255,170,205,"+f.op+")":"rgba(255,255,255,"+(dark?f.op:Math.min(1,f.op+.25))+")";
-  snowCtx.shadowColor=dark?"rgba(255,255,255,.65)":"rgba(190,170,200,.55)";snowCtx.shadowBlur=dark?5:3;
-  snowCtx.fill();
-  if(!dark){snowCtx.shadowBlur=0;snowCtx.strokeStyle="rgba(175,185,210,.4)";snowCtx.lineWidth=.6;snowCtx.stroke()}}
+  if(f.y>h+f.size){f.y=-f.size;f.x=Math.random()*w}
+  const alpha=dark?f.op:Math.min(1,f.op+.15);
+  snowCtx.shadowColor=dark?"rgba(255,255,255,.65)":"rgba(175,165,205,.6)";snowCtx.shadowBlur=dark?5:3;
+  drawSnowflake(x,f.y,f.size,f.rot,f.pink?"rgba(244,143,193,"+alpha+")":(dark?"rgba(255,255,255,"+alpha+")":"rgba(205,215,235,"+alpha+")"));
+  snowCtx.shadowBlur=0}
  snowRaf=requestAnimationFrame(snowStep)}
 function stopSnowfall(){if(snowRaf)cancelAnimationFrame(snowRaf);snowRaf=null;snowLast=0;
  if(snowCanvas){snowCanvas.remove();snowCanvas=null;snowCtx=null}snowFlakes=[]}
