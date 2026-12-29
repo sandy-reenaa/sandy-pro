@@ -246,6 +246,16 @@ th,td{padding:11px 9px;border-bottom:1px solid var(--line);text-align:start;vert
 th{color:var(--mut);font-size:12.5px}
 td img{width:54px;height:54px;border-radius:12px;object-fit:cover;display:block;background:linear-gradient(135deg,#ffe3ef,#fff)}
 .prow{cursor:pointer}.prow:hover td{background:rgba(255,77,141,.06)}.prow .edit-hint{color:var(--pink);font-weight:800;font-size:12px}
+.admin-prods{display:flex;flex-direction:column}
+.aprow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer;min-width:0}
+.aprow:last-child{border-bottom:0}.aprow:hover{background:rgba(255,77,141,.06)}
+.aprow .ap-thumb{width:56px;height:56px;flex:0 0 56px;border-radius:12px;object-fit:cover;display:block;background:linear-gradient(135deg,#ffe3ef,#fff)}
+.aprow .ap-info{flex:1 1 160px;min-width:0}.aprow .ap-info b{display:block;overflow-wrap:anywhere}
+.aprow .ap-info small{color:var(--mut);display:block}.aprow .edit-hint{color:var(--pink);font-weight:800;font-size:12px}
+.aprow .ap-meta{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.aprow .ap-meta b{color:var(--ink)}
+.aprow .ap-actions{display:flex;gap:7px;flex-wrap:wrap;margin-inline-start:auto}
+@media(max-width:860px){.aprow .ap-actions{flex-basis:100%;margin-inline-start:68px}.aprow .ap-meta{flex-basis:100%;margin-inline-start:68px}}
 .statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:15px;margin-bottom:22px}
 .stat{background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:20px}
 .stat b{font-size:29px;color:var(--pink);display:block}
@@ -1015,12 +1025,12 @@ function renderAdminTab(){const el=$("#admin-body");if(!el)return;
  else if(adminTab==="products"){
   el.innerHTML=`<button class="btn" onclick="editId='new';renderAdminTab()">${t("إضافة منتج جديد","Add Product")}</button>
   <div id="prod-form" style="margin:20px 0"></div>
-  <div class="panel"><table><tr><th></th><th>${t("المنتج","Product")}</th><th>${t("السعر","Price")}</th><th>${t("المخزون","Stock")}</th><th>${t("الحالة","Status")}</th><th></th></tr>
-  ${DB.products.map(p=>`<tr class="prow" title="${t("دوس للتعديل","Tap to edit")}" onclick="editId='${p.id}';renderAdminTab()"><td><img src="${esc(p.imgs[0]||"images/hero.webp")}" alt="${esc(t(p.ar,p.en))}" loading="lazy" onerror="imgFallback(this)"></td><td><b>${esc(t(p.ar,p.en))}</b><br><small style="color:var(--mut)">${esc(p.brand)} · ${catName(p.cat)}</small><br><span class="edit-hint">${t("دوس على الصورة أو المنتج للتعديل","Tap photo or product to edit")}</span></td>
-   <td>${money(p.price)}</td><td>${p.stock}</td><td>${p.hidden?t("مخفي","Hidden"):t("ظاهر","Visible")}</td>
-   <td style="white-space:nowrap"><button class="mini" onclick="editId='${p.id}';renderAdminTab()">${t("تعديل","Edit")}</button>
+  <div class="panel"><div class="admin-prods">
+  ${DB.products.map(p=>`<div class="aprow prow" title="${t("دوس للتعديل","Tap to edit")}" onclick="editId='${p.id}';renderAdminTab()"><img class="ap-thumb" src="${esc(p.imgs[0]||"images/hero.webp")}" alt="${esc(t(p.ar,p.en))}" loading="lazy" onerror="imgFallback(this)"><div class="ap-info"><b>${esc(t(p.ar,p.en))}</b><small>${esc(p.brand)} · ${catName(p.cat)}</small><span class="edit-hint">${t("دوس على الصورة أو المنتج للتعديل","Tap photo or product to edit")}</span></div>
+   <div class="ap-meta"><span>${t("السعر","Price")} <b>${money(p.price)}</b></span><span>${t("المخزون","Stock")} <b>${p.stock}</b></span><span>${p.hidden?t("مخفي","Hidden"):t("ظاهر","Visible")}</span></div>
+   <div class="ap-actions"><button class="mini" onclick="event.stopPropagation();editId='${p.id}';renderAdminTab()">${t("تعديل","Edit")}</button>
    <button class="mini" onclick="event.stopPropagation();toggleHide('${p.id}')">${p.hidden?t("إظهار","Show"):t("إخفاء","Hide")}</button>
-   <button class="mini danger" onclick="event.stopPropagation();delProduct('${p.id}')">${t("حذف","Delete")}</button></td></tr>`).join("")}</table></div>`;
+   <button class="mini danger" onclick="event.stopPropagation();delProduct('${p.id}')">${t("حذف","Delete")}</button></div></div>`).join("")}</div></div>`;
   if(editId)renderProdForm()}
  else if(adminTab==="orders"){
   el.innerHTML=DB.orders.length?`<div class="panel"><table><tr><th>${t("الكود","Code")}</th><th>${t("العميلة","Customer")}</th><th>${t("المنتجات","Items")}</th><th>${t("الإجمالي","Total")}</th><th>${t("الدفع","Payment")}</th><th>${t("الحالة","Status")}</th></tr>
