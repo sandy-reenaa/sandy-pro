@@ -436,6 +436,27 @@ html[data-theme="dark"] .trackfloat{border-color:#2a1830}
 .copybtn:hover{border-color:var(--pink);transform:scale(1.08)}
 .copybtn svg{width:15px;height:15px}
 html[data-theme="dark"] .copybtn{background:#2a1830}
+
+/* daily stats + visits (2026-12-29) */
+.datebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 16px}
+.datebar input[type=date]{width:auto;padding:9px 12px;font-weight:800}
+.datebar .mini{padding:9px 15px}
+.datebar .dlabel{font-weight:900;color:var(--pink)}
+.statgrid.daily{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.statgrid.daily .stat{padding:15px}.statgrid.daily .stat b{font-size:23px}
+.visits-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.visits-wrap table{min-width:760px;font-size:13px}
+.visits-wrap th,.visits-wrap td{padding:9px 8px;white-space:nowrap}
+.visits-wrap td.ip{direction:ltr;text-align:end;font-weight:800}
+.privnote{color:var(--mut);font-size:12.5px;line-height:1.8;margin-top:12px}
+.livecounters{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 14px}
+.livecounter{flex:1 1 220px;display:flex;align-items:center;gap:12px;padding:13px 15px;border:1px solid var(--line);border-radius:16px;background:var(--soft)}
+.livecounter .lc-ico{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:12px;background:var(--card,var(--soft));color:var(--pink)}
+.livecounter .lc-ico svg{width:23px;height:23px}
+.livecounter b{font-size:20px;line-height:1.2}
+.livecounter small{display:block;color:var(--mut);font-weight:800;font-size:12.5px}
+.livecounter .lc-dot{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.18);flex:0 0 auto}
+html[data-theme="dark"] .livecounter{background:#2a1830}
 </style>
 </head>
 <body>
@@ -564,7 +585,7 @@ function seed(){return{
  orders:[],cart:{},favs:[],lang:"ar",theme:"light",promoApplied:"",promoSource:"",wheelPct:0,
  settings:{phone:"01272829380",promo:"SANDY10",promoPct:10,promoEnabled:false,promoType:"percent",promoValue:10,promoScope:"all",promoCategory:"accessories",promoProduct:"",promoMin:0,areaAr:"الجيزة",areaEn:"Giza",annAr:"توصيل داخل الجيزة — الدفع عند الاستلام أو إنستاباي",annEn:"Delivery in Giza — Cash on delivery or InstaPay",heroAr:"جمالك يبدأ من هنا",heroEn:"Your beauty starts here"},
  features:{showViews:false,wheel:false,firstDiscount:false,lowStock:false,recentOrders:false,bundle:false,reviews:false,giftThreshold:false},
- stats:{baseViews:128400,realViews:0},admin:{hash:"",fails:0,lockUntil:0},seenFirst:false,wheelUsed:false
+ stats:{baseViews:128400,realViews:0},daily:{},admin:{hash:"",fails:0,lockUntil:0},seenFirst:false,wheelUsed:false
 }}
 let DB;
 try{const raw=localStorage.getItem(KEY);DB=raw?JSON.parse(raw):seed();if(!DB||!Array.isArray(DB.products)||!DB.products.length)DB=seed();else{const sd=seed();sd.products.forEach(sp=>{if(!DB.products.find(x=>x.id===sp.id))DB.products.push(sp)})}}catch(e){DB=seed()}
@@ -610,13 +631,32 @@ function totals(){const items=cartItems();const sub=items.reduce((a,x)=>a+x.p.pr
   disc=promoCheck(DB.promoApplied).disc;DB.settings.promoEnabled=wasEnabled}
  let bundle=0;if(DB.features.bundle&&cartCount()>=3)bundle=Math.round(sub*.05);
  return{sub,disc,bundle,total:Math.max(0,sub-disc-bundle),count:cartCount()}}
+/* ---------- DAILY STATS ---------- */
+function cairoDateStr(d){d=d||new Date();try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(d)}catch(e){return d.toISOString().slice(0,10)}}
+function shiftDateStr(ds,days){const[y,m,dd]=ds.split("-").map(Number);const d=new Date(Date.UTC(y,m-1,dd+days));return d.toISOString().slice(0,10)}
+function fmtDur(sec){sec=Math.max(0,Math.round(+sec||0));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;
+ return (h?h+":":"")+String(m).padStart(h?2:1,"0")+":"+String(x).padStart(2,"0")}
+if(!DB.daily||typeof DB.daily!=="object")DB.daily={};
+function dailyDay(ds){ds=ds||cairoDateStr();if(!DB.daily[ds])DB.daily[ds]={views:{},likes:{},visits:0};
+ const d=DB.daily[ds];d.views=d.views||{};d.likes=d.likes||{};d.visits=d.visits||0;return d}
+function bumpDaily(kind,id){const d=dailyDay();
+ if(kind==="visits")d.visits++;
+ else if(id)d[kind][id]=(d[kind][id]||0)+1;
+ save();if(typeof scheduleCounters==="function")scheduleCounters()}
+function mergeDaily(into,from){if(!from||typeof from!=="object")return into||{};
+ into=into||{};Object.keys(from).forEach(ds=>{const a=into[ds]=into[ds]||{views:{},likes:{},visits:0},b=from[ds]||{};
+  a.views=a.views||{};a.likes=a.likes||{};
+  Object.keys(b.views||{}).forEach(k=>a.views[k]=Math.max(a.views[k]||0,b.views[k]||0));
+  Object.keys(b.likes||{}).forEach(k=>a.likes[k]=Math.max(a.likes[k]||0,b.likes[k]||0));
+  a.visits=Math.max(a.visits||0,b.visits||0)});
+ return into}
 /* ---------- SUPABASE SYNC ---------- */
 const SB_URL="https://knobiaucyzdnhruzzmur.supabase.co";
 const SB_KEY="sb_publishable_Y-4E6tt8qRPcTzJk655HNA_za8wAc2h";
 let sbReady=false,sbInitDone=false,sbPendingSync=false,sbSyncTimer=null,sbCounterTimer=null,ordersFetched=false;
 if(!Array.isArray(DB.passkeys))DB.passkeys=[];
 function sbFetch(path,opts){opts=opts||{};return fetch(SB_URL+"/rest/v1/"+path,Object.assign({},opts,{headers:Object.assign({apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},opts.headers||{})})).then(r=>{if(!r.ok)throw new Error("sb "+r.status);return r.status===204?null:r.json().catch(()=>null)})}
-function statePayload(){return{products:DB.products,settings:DB.settings,features:DB.features,adminHash:DB.admin.hash||"",passkeys:DB.passkeys||[],viewsBase:DB.stats.baseViews,realViews:DB.stats.realViews}}
+function statePayload(){return{products:DB.products,settings:DB.settings,features:DB.features,adminHash:DB.admin.hash||"",passkeys:DB.passkeys||[],viewsBase:DB.stats.baseViews,realViews:DB.stats.realViews,daily:DB.daily||{}}}
 function applyServerState(d){if(!d)return;
  if(Array.isArray(d.products)&&d.products.length){DB.products=d.products;
   const sd=seed();let merged=false;
@@ -630,6 +670,7 @@ function applyServerState(d){if(!d)return;
  if(Array.isArray(d.passkeys))DB.passkeys=d.passkeys;
  if(typeof d.viewsBase==="number")DB.stats.baseViews=d.viewsBase;
  if(typeof d.realViews==="number")DB.stats.realViews=Math.max(DB.stats.realViews||0,d.realViews);
+ DB.daily=mergeDaily(DB.daily||{},d.daily);
  save()}
 function syncState(){if(!sbReady){sbPendingSync=true;return Promise.resolve(false)}
  return sbFetch("store_state",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({id:1,data:statePayload(),updated_at:new Date().toISOString()})}).then(()=>true).catch(()=>false)}
@@ -638,6 +679,7 @@ function syncCounters(){if(!sbReady)return;
  sbFetch("store_state?id=eq.1&select=data").then(rows=>{const d=rows&&rows[0]&&rows[0].data;if(!d){syncState();return}
   (d.products||[]).forEach(sp=>{const p=prod(sp.id);if(p){sp.likes=Math.max(sp.likes||0,p.likes||0);sp.views=Math.max(sp.views||0,p.views||0)}});
   d.realViews=Math.max(d.realViews||0,DB.stats.realViews||0);
+  d.daily=mergeDaily(d.daily||{},DB.daily);DB.daily=mergeDaily(DB.daily||{},d.daily);
   return sbFetch("store_state",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({id:1,data:d,updated_at:new Date().toISOString()})})}).catch(()=>{})}
 function scheduleCounters(){clearTimeout(sbCounterTimer);sbCounterTimer=setTimeout(syncCounters,4000)}
 function queueOrderSync(code){DB.pendingOrderSync=[...new Set([...(DB.pendingOrderSync||[]),code])];save()}
@@ -651,8 +693,72 @@ function fetchOrders(){if(!sbReady||ordersFetched)return Promise.resolve(false);
   DB.orders=[...DB.orders.filter(o=>!codes.has(o.code)),...server].sort((a,b)=>new Date(a.date)-new Date(b.date));save();return true}).catch(()=>{ordersFetched=false;return false})}
 function fetchOrderByCode(code){if(!sbReady)return Promise.resolve(null);
  return sbFetch("orders?id=eq."+encodeURIComponent(code)+"&select=data").then(rows=>{const o=rows&&rows[0]&&rows[0].data;if(o&&!DB.orders.find(x=>x.code===o.code)){DB.orders.push(o);save()}return o||null}).catch(()=>null)}
+/* ---------- VISIT TRACKING ---------- */
+let visitSession=null,visitsRows=null,visitsFetched=false,visitsFetching=false,visitsError=false;
+function deviceInfo(){const ua=navigator.userAgent||"";
+ const os=/Android/i.test(ua)?"Android":/iPhone|iPad|iPod/i.test(ua)?"iOS":/Windows/i.test(ua)?"Windows":/Mac OS/i.test(ua)?"macOS":/Linux/i.test(ua)?"Linux":"غير معروف";
+ const browser=/Edg\//i.test(ua)?"Edge":/SamsungBrowser/i.test(ua)?"Samsung Internet":/Firefox\//i.test(ua)?"Firefox":/Chrome\//i.test(ua)?"Chrome":/Safari\//i.test(ua)?"Safari":"غير معروف";
+ const tablet=/iPad|Tablet/i.test(ua)||(/Android/i.test(ua)&&!/Mobile/i.test(ua));
+ const mobile=/Mobi|iPhone|iPod|Android.*Mobile/i.test(ua);
+ return{deviceType:tablet?"tablet":mobile?"mobile":"desktop",os,browser}}
+function visitData(){const v=visitSession;if(!v)return null;
+ return{startedAt:new Date(v.startedAt).toISOString(),date:cairoDateStr(new Date(v.startedAt)),
+  deviceType:v.deviceType,os:v.os,browser:v.browser,
+  screen:(window.screen?screen.width+"x"+screen.height:""),referrer:document.referrer||"",
+  lang:lang(),ip:v.ip||"غير معروف",
+  durationSec:Math.round((Date.now()-v.startedAt)/1000),pages:v.pages,lastPage:v.lastPage,
+  lastSeenAt:new Date().toISOString(),
+  ua:(navigator.userAgent||"").slice(0,200)}}
+function upsertVisit(){if(!visitSession||!sbReady)return Promise.resolve(false);
+ return sbFetch("visits",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},
+  body:JSON.stringify({id:visitSession.id,data:visitData()})}).then(()=>true).catch(()=>false)}
+function visitBeacon(){if(!visitSession||!sbReady)return;
+ try{fetch(SB_URL+"/rest/v1/visits",{method:"POST",keepalive:true,
+  headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},
+  body:JSON.stringify({id:visitSession.id,data:visitData()})}).catch(()=>{})}catch(e){}}
+function startVisitTracking(){if(visitSession)return;
+ const info=deviceInfo();
+ visitSession={id:"v-"+Date.now().toString(36)+Math.random().toString(36).slice(2,10),
+  startedAt:Date.now(),pages:1,lastPage:location.hash||"#/home",ip:"",...info};
+ bumpDaily("visits");
+ const ipP=Promise.race([fetch("https://api.ipify.org?format=json").then(r=>r.json()),
+   new Promise((_,rej)=>setTimeout(rej,3500))])
+  .then(j=>{if(j&&j.ip)visitSession.ip=String(j.ip)}).catch(()=>{});
+ ipP.then(()=>upsertVisit());
+ setInterval(()=>{if(document.visibilityState==="visible")upsertVisit()},30000);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")visitBeacon()});
+ window.addEventListener("pagehide",visitBeacon)}
+function trackPage(hash){if(!visitSession)return;
+ if(visitSession.lastPage!==hash){visitSession.pages++;visitSession.lastPage=hash}}
+function fetchVisits(force){if(!sbReady)return Promise.resolve(false);
+ if(visitsFetching)return Promise.resolve(false);
+ if(visitsFetched&&!force)return Promise.resolve(true);
+ visitsFetching=true;
+ return sbFetch("visits?select=data,created_at&order=created_at.desc&limit=1000")
+  .then(rows=>{visitsRows=(Array.isArray(rows)?rows:[]).map(r=>r.data).filter(Boolean);
+   visitsFetched=true;visitsError=false;visitsFetching=false;return true})
+  .catch(()=>{visitsRows=visitsRows||[];visitsFetched=true;visitsError=true;visitsFetching=false;return false})}
+/* live counters above visits table */
+const EYE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><line x1="2" y1="12" x2="22" y2="12"/></svg>';
+function activeVisitors(rows,now){now=now||Date.now();
+ return (rows||[]).filter(v=>{const ls=v&&v.lastSeenAt?new Date(v.lastSeenAt).getTime():NaN;
+  return isFinite(ls)&&(now-ls)<=75000&&(now-ls)>=-5000}).length}
+function dailyVisitCounts(rows){
+ const today=cairoDateStr(),yesterday=shiftDateStr(today,-1);
+ if(!rows||visitsError){const d=DB.daily||{};
+  return{today:(d[today]&&d[today].visits)||0,yesterday:(d[yesterday]&&d[yesterday].visits)||0}}
+ let t=0,y=0;rows.forEach(v=>{const ds=v.date||cairoDateStr(new Date(v.startedAt));
+  if(ds===today)t++;else if(ds===yesterday)y++});
+ return{today:t,yesterday:y}}
+let visitsLiveTimer=null;
+function armVisitsLiveRefresh(){
+ if(visitsLiveTimer)clearInterval(visitsLiveTimer);
+ visitsLiveTimer=setInterval(()=>{
+  if(adminTab!=="visits"||!document.querySelector("#admin-body")){clearInterval(visitsLiveTimer);visitsLiveTimer=null;return}
+  fetchVisits(true).then(()=>{if(adminTab==="visits")renderAdminTab()})},20000)}
 function initSync(){return sbFetch("store_state?id=eq.1&select=data").then(rows=>{
-  sbReady=true;const d=rows&&rows[0]&&rows[0].data;
+  sbReady=true;upsertVisit();const d=rows&&rows[0]&&rows[0].data;
   if(d){const localHash=DB.admin.hash;applyServerState(d);
    if(!d.adminHash&&localHash){DB.admin.hash=localHash;sbPendingSync=true}}
   else syncState();
@@ -728,7 +834,7 @@ function cardHTML(p){const off=p.old>p.price?Math.round((1-p.price/p.old)*100):0
  <button class="quick" onclick="event.stopPropagation();addCart('${p.id}',1,this)">${Array.isArray(p.variants)&&p.variants.length?t("اختاري النوع","Choose Type"):t("أضف للسلة","Add to Cart")}</button>
  </div></article>`}
 function go(h){if(location.hash===h)router();else location.hash=h}
-function toggleFav(id,el){const i=DB.favs.indexOf(id);if(i>=0){DB.favs.splice(i,1);toast(t("اتشال من المفضلة","Removed from favourites"))}else{DB.favs.push(id);const p=prod(id);if(p){p.likes++;scheduleCounters()}toast(t("اتضاف للمفضلة","Added to favourites"))}save();updateBadges();
+function toggleFav(id,el){const i=DB.favs.indexOf(id);if(i>=0){DB.favs.splice(i,1);toast(t("اتشال من المفضلة","Removed from favourites"))}else{DB.favs.push(id);const p=prod(id);if(p){p.likes++;bumpDaily("likes",id);scheduleCounters()}toast(t("اتضاف للمفضلة","Added to favourites"))}save();updateBadges();
  if(el)el.classList.toggle("on",DB.favs.includes(id));
  if((location.hash||"").startsWith("#/favourites"))router()}
 function addCart(id,q,el,vi){q=q||1;const p=prod(id);if(!p)return;
@@ -854,7 +960,7 @@ function viewBrands(){const all=[...new Set(visible().map(p=>p.brand))];
 let pdQty=1,pdVariant=0;
 function selectVariant(i,img,btn){pdVariant=i;$$('.vchip').forEach(b=>b.classList.remove('on'));if(btn)btn.classList.add('on');if(img){const g=$('#galimg');if(g)g.src=img;$$('.thumbs button').forEach(b=>b.classList.toggle('on',b.querySelector('img')&&b.querySelector('img').getAttribute('src')===img))}}
 function viewProduct(id){const p=prod(id);if(!p||p.hidden){setView(`<div class="empty">${ICON.box}<h3>${t("المنتج غير موجود","Product not found")}</h3><br><a class="btn" href="#/shop">${t("كل المنتجات","All Products")}</a></div>`);return}
- p.views++;save();scheduleCounters();pdQty=1;pdVariant=0;
+ p.views++;bumpDaily("views",p.id);save();scheduleCounters();pdQty=1;pdVariant=0;
  const off=p.old>p.price?Math.round((1-p.price/p.old)*100):0;
  const related=visible().filter(x=>x.id!==p.id&&(x.cat===p.cat||x.brand===p.brand)).slice(0,4);
  const fav=DB.favs.includes(p.id);
@@ -1097,12 +1203,12 @@ function viewAdmin(){
   <button class="btn full" onclick="adminLogin()">${t("دخول","Login")}</button>
   ${devicePasskey()&&(DB.passkeys||[]).includes(devicePasskey())?`<button class="btn ghost full" style="margin-top:10px" onclick="passkeyLogin()">${t("الدخول بالبصمة","Login with fingerprint")}</button>`:""}` }
   </div></div>`);return}
- const tabs=[["stats",t("الإحصائيات","Statistics")],["products",t("المنتجات","Products")],["orders",t("الطلبات","Orders")],["settings",t("الإعدادات","Settings")],["features",t("المميزات","Features")],["security",t("الأمان","Security")]];
+ const tabs=[["stats",t("الإحصائيات","Statistics")],["visits",t("الزيارات","Visits")],["products",t("المنتجات","Products")],["orders",t("الطلبات","Orders")],["settings",t("الإعدادات","Settings")],["features",t("المميزات","Features")],["security",t("الأمان","Security")]];
  setView(`<div class="pagehead"><h1>${t("لوحة <i>التحكم</i>","Admin <i>Panel</i>")}</h1></div>
  <div class="admin-tabs">${tabs.map(x=>`<button class="chip ${adminTab===x[0]?"on":""}" onclick="adminTab='${x[0]}';editId=null;router()">${x[1]}</button>`).join("")}
  <button class="chip" onclick="sessionStorage.removeItem('sandy_admin');go('#/home')">${t("تسجيل خروج","Logout")}</button></div>
  <div id="admin-body" style="padding-bottom:44px"></div>`);
- ordersFetched=false;fetchOrders().then(ok=>{if(ok&&adminTab==="orders")renderAdminTab()});setTimeout(renderAdminTab,230)}
+ ordersFetched=false;fetchOrders().then(ok=>{if(ok&&adminTab==="orders")renderAdminTab()});fetchVisits(true).then(()=>{if(adminTab==="stats"||adminTab==="visits")renderAdminTab()});setTimeout(renderAdminTab,230)}
 function adminSetPw(){const a=$("#ad-pw1").value,b=$("#ad-pw2").value;
  if(a.length<8){toast(t("كلمة السر 8 أحرف على الأقل","At least 8 characters"));return}
  if(a!==b){toast(t("كلمتا السر مش متطابقتين","Passwords do not match"));return}
@@ -1111,18 +1217,98 @@ function adminLogin(){if(Date.now()<DB.admin.lockUntil)return;
  if(verifyPw($("#ad-pw").value,DB.admin.hash)){DB.admin.fails=0;save();sessionStorage.setItem("sandy_admin","1");router();setTimeout(offerPasskey,600)}
  else{DB.admin.fails++;if(DB.admin.fails>=5){DB.admin.lockUntil=Date.now()+15*60000;DB.admin.fails=0;save();toast(t("اتقفلت اللوحة 15 دقيقة","Locked for 15 minutes"))}
  else{save();toast(t("كلمة سر غلط — باقي ","Wrong password — ")+(5-DB.admin.fails)+t(" محاولات"," attempts left"))}router()}}
+let statsDate=cairoDateStr(),visitsDate=cairoDateStr(),visitsLimit=50;
+function setStatsDate(v){if(v){statsDate=v;renderAdminTab()}}
+function setVisitsDate(v){if(v){visitsDate=v;visitsLimit=50;renderAdminTab()}}
+function dateBar(cur,setter){return `<div class="datebar">
+ <button class="mini" onclick="${setter}('${shiftDateStr(cur,-1)}')">${t("اليوم اللي قبله","Previous day")}</button>
+ <input type="date" value="${cur}" onchange="${setter}(this.value)">
+ <button class="mini" onclick="${setter}('${shiftDateStr(cur,1)}')">${t("اليوم اللي بعده","Next day")}</button>
+ <button class="mini" onclick="${setter}('${cairoDateStr()}')">${t("النهاردة","Today")}</button>
+ <span class="dlabel">${cur}</span></div>`}
+const visitDay=v=>v.date||cairoDateStr(new Date(v.startedAt));
+const deviceLabel=v=>v.deviceType==="mobile"?t("موبايل","Mobile"):v.deviceType==="tablet"?t("تابلت","Tablet"):t("كمبيوتر","Desktop");
+function dailyStats(ds){
+ const day=(DB.daily||{})[ds]||{views:{},likes:{},visits:0};
+ const vrows=(visitsRows||[]).filter(v=>visitDay(v)===ds);
+ const uniq=new Set(vrows.map(v=>v.ip&&v.ip!=="غير معروف"?v.ip:(v.deviceType+"|"+v.os+"|"+v.screen)));
+ const avgDur=vrows.length?Math.round(vrows.reduce((a,v)=>a+(+v.durationSec||0),0)/vrows.length):0;
+ const ords=DB.orders.filter(o=>o.date&&cairoDateStr(new Date(o.date))===ds);
+ return{day,visits:visitsRows?vrows.length:(day.visits||0),unique:uniq.size,avgDur,
+  orders:ords.length,revenue:ords.reduce((a,o)=>a+(+o.total||0),0),
+  items:ords.reduce((a,o)=>a+(o.items||[]).reduce((x,i)=>x+(+i.q||0),0),0),
+  pviews:Object.values(day.views||{}).reduce((a,n)=>a+n,0),
+  likes:Object.values(day.likes||{}).reduce((a,n)=>a+n,0)}}
 function renderAdminTab(){const el=$("#admin-body");if(!el)return;
+ if(adminTab!=="visits"&&visitsLiveTimer){clearInterval(visitsLiveTimer);visitsLiveTimer=null}
  if(adminTab==="stats"){const sales=DB.orders.reduce((a,o)=>a+o.total,0);
-  el.innerHTML=`<div class="statgrid">
+  if(!visitsFetched&&sbReady)fetchVisits().then(()=>{if(adminTab==="stats")renderAdminTab()});
+  const D=dailyStats(statsDate);
+  const dayRows=DB.products.map(p=>({p,v:(D.day.views||{})[p.id]||0,l:(D.day.likes||{})[p.id]||0}))
+   .filter(x=>x.v||x.l).sort((a,b)=>b.v-a.v);
+  el.innerHTML=`<div class="panel" style="margin-bottom:18px"><h3>${t("إحصائيات يومية","Daily Statistics")}</h3>
+  <p style="color:var(--mut);font-size:13px;margin-bottom:10px">${t("اختاري التاريخ — الأرقام دي لليوم ده بس، والبيانات القديمة محفوظة ومش بتتحذف.","Pick a date — these numbers are for that day only; old data is kept, never deleted.")}</p>
+  ${dateBar(statsDate,"setStatsDate")}
+  ${visitsError?`<p style="color:#e0393e;font-weight:800;font-size:13px">${t("جدول الزيارات لسه مش متفعل على السيرفر — أرقام الزيارات من العداد المحلي.","Visits table not enabled on server yet — visit counts from local counter.")}</p>`:""}
+  <div class="statgrid daily">
+   <div class="stat"><b>${D.visits.toLocaleString()}</b><small>${t("زيارة","Visits")}</small></div>
+   <div class="stat"><b>${D.unique.toLocaleString()}</b><small>${t("زائر مختلف (IP/جهاز)","Unique visitors (IP/device)")}</small></div>
+   <div class="stat"><b>${fmtDur(D.avgDur)}</b><small>${t("متوسط مدة الزيارة","Avg. visit duration")}</small></div>
+   <div class="stat"><b>${D.orders.toLocaleString()}</b><small>${t("طلب","Orders")}</small></div>
+   <div class="stat"><b>${money(D.revenue)}</b><small>${t("إيراد اليوم","Day revenue")}</small></div>
+   <div class="stat"><b>${D.items.toLocaleString()}</b><small>${t("قطعة اتباعت","Items sold")}</small></div>
+   <div class="stat"><b>${D.pviews.toLocaleString()}</b><small>${t("مشاهدة منتج","Product views")}</small></div>
+   <div class="stat"><b>${D.likes.toLocaleString()}</b><small>${t("إعجاب","Likes")}</small></div></div>
+  <h3 style="margin-top:6px">${t("أداء المنتجات في اليوم ده","Product performance that day")}</h3>
+  ${dayRows.length?`<div class="visits-wrap"><table><tr><th>${t("المنتج","Product")}</th><th>${t("المشاهدات","Views")}</th><th>${t("الإعجاب","Likes")}</th><th>${t("المخزون","Stock")}</th></tr>
+  ${dayRows.map(x=>`<tr><td>${esc(t(x.p.ar,x.p.en))}</td><td>${x.v.toLocaleString()}</td><td>${x.l.toLocaleString()}</td><td>${x.p.stock}</td></tr>`).join("")}</table></div>`
+  :`<p style="color:var(--mut)">${t("مفيش مشاهدات أو إعجاب مسجل في اليوم ده.","No product views or likes recorded that day.")}</p>`}
+  </div>
+  <div class="panel"><h3>${t("إحصائيات تراكمية (كل الوقت)","Cumulative (all time)")}</h3>
+  <div class="statgrid" style="margin-top:14px">
    <div class="stat"><b>${(DB.stats.baseViews+DB.stats.realViews).toLocaleString()}</b><small>${t("مشاهدات المتجر (أساسي + حقيقي)","Store views (base + real)")}</small></div>
    <div class="stat"><b>${DB.stats.realViews.toLocaleString()}</b><small>${t("مشاهدات حقيقية","Real views")}</small></div>
    <div class="stat"><b>${DB.orders.length}</b><small>${t("طلب","Orders")}</small></div>
    <div class="stat"><b>${money(sales)}</b><small>${t("إجمالي المبيعات","Total sales")}</small></div>
    <div class="stat"><b>${DB.products.length}</b><small>${t("منتج","Products")}</small></div>
    <div class="stat"><b>${DB.favs.length}</b><small>${t("في المفضلة الآن","Currently favourited")}</small></div></div>
-  <div class="panel"><h3>${t("أداء المنتجات","Product Performance")}</h3>
-  <table><tr><th>${t("المنتج","Product")}</th><th>${t("المشاهدات","Views")}</th><th>${t("الإعجاب","Likes")}</th><th>${t("المخزون","Stock")}</th></tr>
-  ${DB.products.slice().sort((a,b)=>b.views-a.views).map(p=>`<tr><td>${esc(t(p.ar,p.en))}</td><td>${p.views.toLocaleString()}</td><td>${p.likes.toLocaleString()}</td><td>${p.stock}</td></tr>`).join("")}</table></div>`}
+  <h3>${t("أداء المنتجات التراكمي","Cumulative product performance")}</h3>
+  <div class="visits-wrap"><table><tr><th>${t("المنتج","Product")}</th><th>${t("المشاهدات","Views")}</th><th>${t("الإعجاب","Likes")}</th><th>${t("المخزون","Stock")}</th></tr>
+  ${DB.products.slice().sort((a,b)=>b.views-a.views).map(p=>`<tr><td>${esc(t(p.ar,p.en))}</td><td>${p.views.toLocaleString()}</td><td>${p.likes.toLocaleString()}</td><td>${p.stock}</td></tr>`).join("")}</table></div></div>`}
+ else if(adminTab==="visits"){
+  armVisitsLiveRefresh();
+  if(!visitsFetched&&sbReady)fetchVisits().then(()=>{if(adminTab==="visits")renderAdminTab()});
+  const liveNow=activeVisitors(visitsRows),dayCounts=dailyVisitCounts(visitsRows);
+  const rows=(visitsRows||[]).filter(v=>visitDay(v)===visitsDate)
+   .slice().sort((a,b)=>new Date(b.startedAt)-new Date(a.startedAt));
+  const shown=rows.slice(0,visitsLimit);
+  const fmtDT=iso=>{try{return new Intl.DateTimeFormat(lang()==="ar"?"ar-EG":"en-GB",
+    {timeZone:"Africa/Cairo",dateStyle:"medium",timeStyle:"short"}).format(new Date(iso))}catch(e){return iso}};
+  el.innerHTML=`<div class="panel"><h3>${t("زيارات الموقع","Site Visits")}</h3>
+  <div class="livecounters">
+   <div class="livecounter"><span class="lc-ico">${EYE_SVG}</span><span class="lc-dot"></span>
+    <span><b>${liveNow.toLocaleString()}</b><small>${t("بيتصفحوا دلوقتي","Browsing now")}</small></span></div>
+   <div class="livecounter"><span class="lc-ico">${EYE_OFF_SVG}</span>
+    <span><b>${t("مشاهدات النهاردة","Views today")}: ${dayCounts.today.toLocaleString()} · ${t("امبارح","Yesterday")}: ${dayCounts.yesterday.toLocaleString()}</b>
+    <small>${t("مشاهدات يومية","Daily views")}</small></span></div>
+  </div>
+  ${dateBar(visitsDate,"setVisitsDate")}
+  <button class="mini" onclick="fetchVisits(true).then(()=>renderAdminTab())">${t("تحديث","Refresh")}</button>
+  <p style="color:var(--mut);font-size:13px;margin:10px 0">${t("زيارات اليوم ده: ","Visits that day: ")}<b>${rows.length}</b></p>
+  ${visitsError?`<p style="color:#e0393e;font-weight:800">${t("جدول الزيارات لسه مش متفعل على السيرفر.","Visits table is not enabled on the server yet.")}</p>`
+  :!visitsFetched?`<p style="color:var(--mut)">${t("جاري تحميل الزيارات…","Loading visits…")}</p>`
+  :rows.length?`<div class="visits-wrap"><table><tr>
+   <th>${t("التاريخ والوقت","Date & time")}</th><th>${t("الجهاز","Device")}</th>
+   <th>${t("النظام / المتصفح","OS / Browser")}</th><th>IP</th>
+   <th>${t("مدة الزيارة","Duration")}</th><th>${t("صفحات شاهدها","Pages viewed")}</th></tr>
+   ${shown.map(v=>`<tr><td>${esc(fmtDT(v.startedAt))}</td><td>${deviceLabel(v)}</td>
+    <td>${esc(v.os||"")} / ${esc(v.browser||"")}</td><td class="ip">${esc(v.ip||"غير معروف")}</td>
+    <td>${fmtDur(v.durationSec)}</td><td>${(+v.pages||1).toLocaleString()}</td></tr>`).join("")}
+   </table></div>
+   ${rows.length>visitsLimit?`<button class="btn ghost" style="margin-top:14px" onclick="visitsLimit+=50;renderAdminTab()">${t("عرض المزيد","Load more")} (${rows.length-visitsLimit})</button>`:""}`
+  :`<div class="empty"><h3>${t("مفيش زيارات مسجلة في اليوم ده","No visits recorded that day")}</h3></div>`}
+  <p class="privnote">${t("ملحوظة خصوصية: نوع الجهاز والـ IP ومدة الزيارة بيتسجلوا لتحليلات المتجر بس وبيظهروا هنا في لوحة التحكم.","Privacy note: device type, IP and visit duration are recorded for store analytics only and shown here in the admin panel.")}</p>
+  </div>`}
  else if(adminTab==="products"){
   el.innerHTML=`<button class="btn" onclick="editId='new';renderAdminTab()">${t("إضافة منتج جديد","Add Product")}</button>
   <div id="prod-form" style="margin:20px 0"></div>
@@ -1303,7 +1489,7 @@ function router(){maybeWheelBtn();
  const isBack=routeStack.length>1&&routeStack[routeStack.length-2]===curHash;
  if(isBack)routeStack.pop();else if(routeStack[routeStack.length-1]!==curHash)routeStack.push(curHash);
  pendingRestore=(isListRoute(curHash)&&(isBack||(lastRoute||"").startsWith("#/product/"))&&scrollStates[curHash])?scrollStates[curHash]:null;
- lastRoute=curHash;const raw=(location.hash||"#/home").slice(2);const [path,qs]=raw.split("?");
+ lastRoute=curHash;trackPage(curHash);const raw=(location.hash||"#/home").slice(2);const [path,qs]=raw.split("?");
  const params=new URLSearchParams(qs||"");renderNav();
  if(path===""||path==="home")viewHome();
  else if(path==="shop")viewShop(params);
@@ -1323,7 +1509,7 @@ $("#themebtn").addEventListener("click",()=>{DB.theme=DB.theme==="dark"?"light":
 $("#langbtn").addEventListener("click",()=>{DB.lang=lang()==="ar"?"en":"ar";save();applyChrome();router();playLogo()});
 [["#hsearch"],["#msearch"]].forEach(([sel])=>{$(sel).addEventListener("keydown",e=>{
  if(e.key==="Enter")go("#/shop?q="+encodeURIComponent(e.target.value.trim()))})});
-DB.stats.realViews=(DB.stats.realViews||0)+1;save();
+DB.stats.realViews=(DB.stats.realViews||0)+1;save();startVisitTracking();
 applyChrome();router();playLogo();initSync().then(scheduleCounters);setTimeout(showTrackBubble,1200);setInterval(showTrackBubble,45000);
 window.addEventListener("hashchange",router);
 </script>
