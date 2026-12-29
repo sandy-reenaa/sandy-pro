@@ -177,6 +177,9 @@ nav.cats a:hover,nav.cats a.on{background:var(--pink);color:#fff}
 .gal-main{border-radius:24px;overflow:hidden;background:var(--soft);aspect-ratio:1;position:relative;cursor:zoom-in}
 .gal-main img{width:100%;height:100%;object-fit:cover;transition:transform .35s}
 .gal-main.zoom img{transform:scale(1.9)}
+.gal-main img{transition:opacity .6s ease,transform .6s ease}.gal-main.fading img{opacity:.15;transform:scale(1.03)}.gal-main.zoom img{transition:transform .35s}
+.galdots{position:absolute;bottom:10px;inset-inline:0;display:flex;justify-content:center;gap:6px;z-index:3;pointer-events:none}.galdots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.55);box-shadow:0 1px 4px rgba(0,0,0,.35);transition:.35s}.galdots i.on{width:20px;background:var(--pink,#e91e63)}
+@media(prefers-reduced-motion:reduce){.gal-main img{transition:none}}
 .thumbs{display:flex;gap:11px;margin-top:13px}
 .thumbs button{width:78px;height:78px;border-radius:14px;overflow:hidden;border:2.5px solid transparent;padding:0;transition:.2s}
 .thumbs button.on{border-color:var(--pink);transform:translateY(-3px)}
@@ -402,7 +405,7 @@ footer{margin-top:34px;padding:32px 0 18px}.fgrid{gap:20px}footer h4{font-size:1
  .tiles{grid-template-columns:repeat(3,1fr);gap:8px}.tile{height:88px}.tile span{font-size:11.5px;padding:16px 8px 7px}
  .lineup-banners{grid-template-columns:1fr;gap:8px}.lineup-banners .tile{height:104px}
  .perks{grid-template-columns:repeat(2,1fr)}
- .pd{gap:16px}.gal-main{width:86%;margin-inline:auto;max-height:46vh}.thumbs{justify-content:center;gap:8px;margin-top:9px}.thumbs button{width:44px;height:44px;border-radius:9px}
+ .pd{gap:16px}.gal-main{width:100%;margin-inline:0;aspect-ratio:auto;height:min(125vw,52vh)}.gal-main img{width:100%;height:100%;object-fit:cover;object-position:center}.thumbs{justify-content:center;gap:8px;margin-top:9px}.thumbs button{width:44px;height:44px;border-radius:9px}
  .wafloat{bottom:66px}
 }
 @media(min-width:861px) and (max-width:1100px){.grid{grid-template-columns:repeat(4,1fr)}}
@@ -472,7 +475,8 @@ html[data-theme="dark"] .livecounter{background:#2a1830}
 #snowfall-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:90}
 @media(prefers-reduced-motion:reduce){#snowfall-canvas{display:none}}
 /* ---------- VIRTUAL TRY-ON (rings) ---------- */
-.tryon-btn{display:inline-flex;align-items:center;gap:7px;margin:2px 0 10px;padding:7px 16px;border:1.5px solid var(--ink,#16121a);border-radius:999px;background:var(--card,#fff);color:var(--ink,#16121a);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}.tryon-btn svg{width:18px;height:18px}
+.tryon-btn{display:inline-flex;align-items:center;gap:7px;margin:2px 0 10px;padding:7px 16px;border:1.5px solid #000;border-radius:999px;background:#fff;color:#000;font-family:'Cairo',sans-serif;font-size:13.5px;font-weight:800;letter-spacing:0;cursor:pointer}.tryon-btn svg{width:18px;height:18px;color:#000;stroke:#000}
+html[data-theme="dark"] .tryon-btn{background:#fff;color:#000;border-color:#000}html[data-theme="dark"] .tryon-btn svg{color:#000;stroke:#000}
 #tryon-overlay{position:fixed;inset:0;z-index:220;background:#111;color:#fff;display:none;flex-direction:column}
 #tryon-overlay.open{display:flex}
 .to-top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(0,0,0,.55)}
@@ -918,7 +922,7 @@ function updateBadges(pulse){const n=cartCount();
 function observeReveals(){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.08});
  $$(".reveal").forEach(el=>io.observe(el))}
 let slideIdx=0,slideTimer=null,countTimer=null,pendingRestore=null;
-function setView(html){clearInterval(slideTimer);clearInterval(countTimer);
+function setView(html){clearInterval(slideTimer);clearInterval(countTimer);if(typeof galTimer!=='undefined')clearInterval(galTimer);
  const v=$("#view");v.innerHTML='<div class="skel"><div></div><div></div></div>';if(!pendingRestore)window.scrollTo({top:0,behavior:"instant"});
  setTimeout(()=>{v.innerHTML='<div class="view-anim">'+html+"</div>";observeReveals();afterRender()},190)}
 function afterRender(){if(pendingRestore&&typeof applyPendingRestore==="function")applyPendingRestore()}
@@ -1022,8 +1026,8 @@ function viewProduct(id){const p=prod(id);if(!p||p.hidden){setView(`<div class="
  const related=visible().filter(x=>x.id!==p.id&&(x.cat===p.cat||x.brand===p.brand)).slice(0,4);
  const fav=DB.favs.includes(p.id);
  setView(`<div class="pd">
- <div><div class="gal-main" id="galmain" onclick="this.classList.toggle('zoom')" onmousemove="zoomMove(event,this)"><img id="galimg" src="${esc(p.imgs[0])}" alt="${esc(t(p.ar,p.en))}">
- ${off?`<span class="off-badge">-${off}%</span>`:""}</div>
+ <div><div class="gal-main" id="galmain" onclick="this.classList.toggle('zoom');galPause(6000)" onmousemove="zoomMove(event,this)" ontouchstart="galPause(6000)" onmouseenter="galHold=true" onmouseleave="galHold=false"><img id="galimg" src="${esc(p.imgs[0])}" alt="${esc(t(p.ar,p.en))}">
+ ${off?`<span class="off-badge">-${off}%</span>`:""}${p.imgs.length>1?`<div class="galdots">${p.imgs.map((_,i)=>`<i class="${i===0?"on":""}"></i>`).join("")}</div>`:""}</div>
  <div class="thumbs">${p.imgs.map((im,i)=>`<button class="${i===0?"on":""}" onclick="setGal('${esc(im)}',this)"><img src="${esc(im)}" alt=""></button>`).join("")}</div></div>
  <div><div class="brand" style="color:var(--pink);font-weight:800;letter-spacing:1.2px">${esc(p.brand)} · ${catName(p.cat)}</div>
  <h1>${esc(t(p.ar,p.en))}</h1>
@@ -1050,8 +1054,12 @@ function viewProduct(id){const p=prod(id);if(!p||p.hidden){setView(`<div class="
   <div class="field"><label>${t("رأيك","Your review")}</label><textarea id="rv-text" rows="3"></textarea></div>
   <button class="btn" onclick="submitReview('${p.id}')">${t("نشر التقييم","Post Review")}</button></div>`:""}
  </section>
- ${related.length?`<section class="sec reveal"><div class="sec-head"><div><h2>${t("منتجات <i>مشابهة</i>","Related <i>Products</i>")}</h2></div></div><div class="grid">${related.map(cardHTML).join("")}</div></section>`:""}`)}
-function setGal(src,btn){$("#galimg").src=src;$$(".thumbs button").forEach(b=>b.classList.remove("on"));btn.classList.add("on");$("#galmain").classList.remove("zoom")}
+ ${related.length?`<section class="sec reveal"><div class="sec-head"><div><h2>${t("منتجات <i>مشابهة</i>","Related <i>Products</i>")}</h2></div></div><div class="grid">${related.map(cardHTML).join("")}</div></section>`:""}`);startGalAuto(p.imgs)}
+let galTimer=null,galIdx=0,galImgs=[],galPauseUntil=0,galHold=false;
+function galPause(ms){galPauseUntil=Date.now()+ms}
+function galShow(i){galIdx=i;const g=$("#galmain"),img=$("#galimg");if(!g||!img)return;g.classList.add("fading");setTimeout(()=>{if(!document.body.contains(img))return;img.src=galImgs[i];g.classList.remove("fading");$$(".thumbs button").forEach((b,j)=>b.classList.toggle("on",j===i));$$(".galdots i").forEach((d,j)=>d.classList.toggle("on",j===i))},280)}
+function startGalAuto(imgs){clearInterval(galTimer);galImgs=imgs||[];galIdx=0;galHold=false;galPauseUntil=0;if(galImgs.length<2||matchMedia("(prefers-reduced-motion: reduce)").matches)return;galTimer=setInterval(()=>{const g=$("#galmain");if(!g){clearInterval(galTimer);return}if(document.hidden||galHold||Date.now()<galPauseUntil||g.classList.contains("zoom"))return;galShow((galIdx+1)%galImgs.length)},3500)}
+function setGal(src,btn){galPause(6000);const i=galImgs.indexOf(src);if(i>=0)galIdx=i;$("#galimg").src=src;$$(".thumbs button").forEach(b=>b.classList.remove("on"));btn.classList.add("on");$$(".galdots i").forEach((d,j)=>d.classList.toggle("on",j===galIdx));$("#galmain").classList.remove("zoom")}
 function zoomMove(e,el){const r=el.getBoundingClientRect(),img=el.querySelector("img");
  img.style.transformOrigin=((e.clientX-r.left)/r.width*100)+"% "+((e.clientY-r.top)/r.height*100)+"%"}
 function submitReview(id){const name=$("#rv-name").value.trim(),text=$("#rv-text").value.trim(),st=+$("#rv-stars").value;
