@@ -402,7 +402,7 @@ footer{margin-top:34px;padding:32px 0 18px}.fgrid{gap:20px}footer h4{font-size:1
  .tiles{grid-template-columns:repeat(3,1fr);gap:8px}.tile{height:88px}.tile span{font-size:11.5px;padding:16px 8px 7px}
  .lineup-banners{grid-template-columns:1fr;gap:8px}.lineup-banners .tile{height:104px}
  .perks{grid-template-columns:repeat(2,1fr)}
- .pd{gap:16px}.gal-main{max-height:62vh}
+ .pd{gap:16px}.gal-main{width:86%;margin-inline:auto;max-height:46vh}.thumbs{justify-content:center;gap:8px;margin-top:9px}.thumbs button{width:44px;height:44px;border-radius:9px}
  .wafloat{bottom:66px}
 }
 @media(min-width:861px) and (max-width:1100px){.grid{grid-template-columns:repeat(4,1fr)}}
@@ -472,7 +472,7 @@ html[data-theme="dark"] .livecounter{background:#2a1830}
 #snowfall-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:90}
 @media(prefers-reduced-motion:reduce){#snowfall-canvas{display:none}}
 /* ---------- VIRTUAL TRY-ON (rings) ---------- */
-.tryon-btn{width:100%;margin-top:10px;justify-content:center}
+.tryon-btn{display:inline-flex;align-items:center;gap:7px;margin:2px 0 10px;padding:7px 16px;border:1.5px solid var(--ink,#16121a);border-radius:999px;background:var(--card,#fff);color:var(--ink,#16121a);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}.tryon-btn svg{width:18px;height:18px}
 #tryon-overlay{position:fixed;inset:0;z-index:220;background:#111;color:#fff;display:none;flex-direction:column}
 #tryon-overlay.open{display:flex}
 .to-top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(0,0,0,.55)}
@@ -483,14 +483,14 @@ html[data-theme="dark"] .livecounter{background:#2a1830}
 .to-stage video,.to-stage>img.to-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .to-stage.mirror video{transform:scaleX(-1)}
 .to-guide{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center}
-.to-guide svg{height:min(75%,560px);width:auto;max-width:88vw;opacity:.8}
+.to-guide svg{height:min(92%,760px);width:auto;max-width:96vw;opacity:.85}
 .to-status{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.65);padding:7px 16px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}
 .to-ring{position:absolute;transform:translate(-50%,-50%);cursor:grab;touch-action:none;filter:drop-shadow(0 3px 4px rgba(60,30,10,.5));user-select:none;-webkit-user-drag:none}
 .to-ring.sel{outline:2px dashed rgba(255,255,255,.85);outline-offset:3px;border-radius:12px}
-.to-panel{background:var(--card,#fff);color:var(--ink,#222);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px}
+.to-panel{background:#fff;color:#16121a;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px}
 .to-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
-.to-row .lbl{font-size:12.5px;font-weight:800;color:var(--mut,#777)}
-.to-chip{border:1.5px solid var(--line,#eee);background:transparent;color:inherit;border-radius:999px;padding:6px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.to-row .lbl{font-size:13px;font-weight:900;color:#16121a}
+.to-chip{border:1.5px solid #8a7f8d;background:#fff;color:#16121a;border-radius:999px;padding:6px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .to-chip.on{background:var(--pink,#e84393);border-color:var(--pink,#e84393);color:#fff}
 .to-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
 .to-strip button{flex:none;width:58px;height:58px;border-radius:14px;border:2px solid var(--line,#eee);background:#fff;padding:4px;cursor:pointer}
@@ -499,6 +499,14 @@ html[data-theme="dark"] .livecounter{background:#2a1830}
 .to-panel input[type=range]{flex:1;accent-color:var(--pink,#e84393)}
 .to-actions{display:flex;gap:8px}
 .to-actions .btn{flex:1;justify-content:center;padding:11px}
+.to-actions .btn.ghost{background:#fff;color:#16121a;border:1.5px solid #8a7f8d;font-weight:900}
+.to-panel button:disabled{opacity:.78;color:#4a3f4d}
+html[data-theme="dark"] .to-panel{background:#211426;color:#fff}
+html[data-theme="dark"] .to-row .lbl{color:#fff}
+html[data-theme="dark"] .to-chip{background:#2e1b38;color:#fff;border-color:#a98bb5}
+html[data-theme="dark"] .to-chip.on{background:var(--pink,#e84393);color:#fff}
+html[data-theme="dark"] .to-actions .btn.ghost{background:#2e1b38;color:#fff;border-color:#a98bb5}
+html[data-theme="dark"] .to-panel button:disabled{color:#e8dcec}
 </style>
 </head>
 <body>
@@ -1019,6 +1027,7 @@ function viewProduct(id){const p=prod(id);if(!p||p.hidden){setView(`<div class="
  <div class="thumbs">${p.imgs.map((im,i)=>`<button class="${i===0?"on":""}" onclick="setGal('${esc(im)}',this)"><img src="${esc(im)}" alt=""></button>`).join("")}</div></div>
  <div><div class="brand" style="color:var(--pink);font-weight:800;letter-spacing:1.2px">${esc(p.brand)} · ${catName(p.cat)}</div>
  <h1>${esc(t(p.ar,p.en))}</h1>
+ ${isTryOnRing(p.id)?`<button class="tryon-btn" onclick="openTryOn('${p.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>${t("جرّبيه على إيدك","Try It On")}</button>`:""}
  ${stars(p.rating)} <small style="color:var(--mut)">(${(p.reviews||[]).length} ${t("تقييم","reviews")})</small>
  ${DB.features.showViews?`<div class="viewsline" style="margin-top:7px">${ICON.eye} ${Number(p.views).toLocaleString()} ${t("مشاهدة","views")}</div>`:""}
  <div class="price" style="margin-top:14px"><b style="font-size:30px">${money(p.price)}</b>${p.old>p.price?`<s>${money(p.old)}</s><span class="off-badge" style="position:static">-${off}%</span>`:""}</div>
@@ -1029,7 +1038,6 @@ function viewProduct(id){const p=prod(id);if(!p||p.hidden){setView(`<div class="
  <div class="qtyrow"><div class="qty"><button onclick="pdQty=Math.max(1,pdQty-1);$('#pdq').textContent=pdQty">−</button><b id="pdq">1</b><button onclick="pdQty=Math.min(${p.stock},pdQty+1);$('#pdq').textContent=pdQty">+</button></div>
  <button class="btn" style="flex:1;justify-content:center" ${p.stock<=0?"disabled":""} onclick="addCart('${p.id}',pdQty,this,${Array.isArray(p.variants)&&p.variants.length?"pdVariant":"null"})">${ICON.bag.replace('width','data-w')} ${t("أضيفي للسلة","Add to Cart")}</button>
  <button class="heart ${fav?"on":""}" style="position:static;width:50px;height:50px;border:1.5px solid var(--line)" onclick="toggleFav('${p.id}',this)">${ICON.heart}</button></div>
- ${isTryOnRing(p.id)?`<button class="btn ghost tryon-btn" onclick="openTryOn('${p.id}')">${t("جرّبيه على إيدك","Try It On")}</button>`:""}
  <div class="perks" style="grid-template-columns:1fr 1fr;margin:8px 0">
   <div class="perk"><div class="ic">${ICON.truck}</div><div><b>${t("توصيل الجيزة","Giza delivery")}</b><small>${t("بدون مصاريف شحن","No shipping fee")}</small></div></div>
   <div class="perk"><div class="ic">${ICON.cash}</div><div><b>${t("الدفع عند الاستلام","Cash on delivery")}</b><small>${t("أو إنستاباي / محفظة","Or InstaPay / wallet")}</small></div></div></div>
@@ -1631,7 +1639,8 @@ function tryOnHTML(){
   <div class="to-row"><span class="lbl">${t("الصباع:","Finger:")}</span>${TO_FINGERS.map(f=>`<button class="to-chip" data-finger="${f.k}" onclick="setTryOnFinger('${f.k}')">${t(f.ar,f.en)}</button>`).join("")}</div>
   <div class="to-row"><span class="lbl">${t("المقاس:","Size:")}</span><input type="range" id="to-size" min="55" max="180" value="100" oninput="setTryOnSize(this.value)">
   <button class="to-chip" onclick="removeTryOnRing()">${t("شيلي الخاتم","Remove ring")}</button></div>
-  <div class="to-strip" id="to-strip">${TRYON_RINGS.map(id=>{const p=prod(id);return p?`<button title="${esc(t(p.ar,p.en))}" onclick="addTryOnRing('${id}')"><img src="images/tryon-${id}.png?v=2" alt=""></button>`:""}).join("")}</div>
+  <div class="to-row"><span class="lbl">${t("الارتفاع:","Height:")}</span><span aria-hidden="true">↓</span><input type="range" id="to-lift" min="-70" max="70" value="0" oninput="setTryOnLift(this.value)"><span aria-hidden="true">↑</span></div>
+  <div class="to-strip" id="to-strip">${TRYON_RINGS.map(id=>{const p=prod(id);return p?`<button title="${esc(t(p.ar,p.en))}" onclick="addTryOnRing('${id}')"><img src="images/tryon-${id}.png?v=3" alt=""></button>`:""}).join("")}</div>
   <div class="to-actions"><button class="btn ghost" onclick="document.getElementById('to-upload').click()">${t("ارفعي صورة إيدك","Upload hand photo")}</button>
   <button class="btn" onclick="captureTryOn()">${cam} ${t("صوّري النتيجة","Capture")}</button></div>
   <input type="file" id="to-upload" accept="image/*" hidden onchange="tryOnPhoto(this)">
@@ -1650,8 +1659,8 @@ function closeTryOn(){const ov=document.getElementById("tryon-overlay");if(ov)ov
   toState=null}}
 function toStage(){return document.getElementById("to-stage")}
 function addTryOnRing(id){if(!toState||toState.rings.length>=4)return;
- const img=document.createElement("img");img.className="to-ring";img.src="images/tryon-"+id+".png?v=2";img.alt="";img.draggable=false;
- const r={id,el:img,finger:"ring",manual:false,x:50,y:45,w:90,rot:0,adj:1};
+ const img=document.createElement("img");img.className="to-ring";img.src="images/tryon-"+id+".png?v=3";img.alt="";img.draggable=false;
+ const r={id,el:img,finger:"ring",manual:false,x:50,y:45,w:70,rot:0,adj:1,lift:0};
  img.addEventListener("pointerdown",e=>{toState.sel=toState.rings.indexOf(r);syncTryOnUI();
   const st=toStage(),rect=st.getBoundingClientRect();r.manual=true;
   const move=ev=>{r.x=Math.min(98,Math.max(2,(ev.clientX-rect.left)/rect.width*100));
@@ -1665,13 +1674,15 @@ function removeTryOnRing(){if(!toState||!toState.rings.length)return;
  toState.sel=Math.max(0,toState.rings.length-1);syncTryOnUI()}
 function setTryOnFinger(k){const r=toState&&toState.rings[toState.sel];if(r){r.finger=k;r.manual=false;r.sx=null;syncTryOnUI()}}
 function setTryOnSize(v){const r=toState&&toState.rings[toState.sel];if(r){r.adj=v/100;placeTryOnRing(r)}}
+function setTryOnLift(v){const r=toState&&toState.rings[toState.sel];if(r){r.lift=-Number(v)||0;placeTryOnRing(r)}}
 function syncTryOnUI(){if(!toState)return;const r=toState.rings[toState.sel];
  document.querySelectorAll("#tryon-overlay .to-chip[data-finger]").forEach(b=>b.classList.toggle("on",!!r&&b.dataset.finger===r.finger));
  document.querySelectorAll("#to-strip button").forEach((b,i)=>b.classList.toggle("on",!!r&&TRYON_RINGS[i]===r.id));
  toState.rings.forEach((x,i)=>x.el.classList.toggle("sel",i===toState.sel));
- const s=document.getElementById("to-size");if(s&&r)s.value=Math.round(r.adj*100)}
+ const s=document.getElementById("to-size");if(s&&r)s.value=Math.round(r.adj*100);
+ const lf=document.getElementById("to-lift");if(lf&&r)lf.value=Math.round(-(r.lift||0))}
 function placeTryOnRing(r){r.el.style.left=r.x+"%";r.el.style.top=r.y+"%";
- r.el.style.width=(r.w*r.adj)+"px";r.el.style.transform=`translate(-50%,-50%) rotate(${r.rot}deg)`}
+ r.el.style.width=(r.w*r.adj)+"px";r.el.style.transform=`translate(-50%,-50%) translateY(${r.lift||0}px) rotate(${r.rot}deg)`}
 function loadScriptOnce(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();
  const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 async function startTryOnCam(){const status=document.getElementById("to-status");
@@ -1714,7 +1725,7 @@ function toFingerFit(lm,f,flip,vw,vh,map){
  const seg=Math.hypot((bx-ax)*vw,(b.y-a.y)*vh);
  const fingerW=Math.max(mcpGap*.86,seg*.42)*map.px; // px on stage
  return{x:map.x(mx),y:map.y(my),
-  w:Math.min(240,Math.max(36,fingerW*1.5)), // cutout wider than finger, ornament centered
+  w:Math.min(190,Math.max(30,fingerW*1.15)), // cutout wider than finger, ornament centered
   rot:Math.atan2(b.y-a.y,bx-ax)*180/Math.PI+90}}
 function trackTryOnRings(){const lm=toState.landmarks,v=document.getElementById("to-video");
  if(!lm||!v||!v.videoWidth)return;const map=toCoverMap(v.videoWidth,v.videoHeight);
@@ -1735,7 +1746,7 @@ function tryOnPhoto(input){const file=input.files&&input.files[0];if(!file||!toS
  if(toState.stream)toState.stream.getTracks().forEach(tr=>tr.stop());
  const g=document.getElementById("to-guide");if(g)g.style.display="none";
  const st=document.getElementById("to-status");if(st)st.textContent=t("اسحبي الخاتم على صباعك وظبطي المقاس","Drag the ring onto your finger and adjust size");
- toState.rings.forEach(r=>{r.manual=true;r.w=110;placeTryOnRing(r)})}
+ toState.rings.forEach(r=>{r.manual=true;r.w=85;placeTryOnRing(r)})}
 async function captureTryOn(){if(!toState)return;const st=toStage(),W=st.clientWidth,H=st.clientHeight;
  const c=document.createElement("canvas");c.width=W*2;c.height=H*2;const x=c.getContext("2d");x.scale(2,2);
  const src=toState.photo||document.getElementById("to-video");
@@ -1746,7 +1757,7 @@ async function captureTryOn(){if(!toState)return;const st=toStage(),W=st.clientW
   else x.drawImage(src,(W-dw)/2,(H-dh)/2,dw,dh)}
  for(const r of toState.rings){await new Promise(res=>{const im=new Image();
   im.onload=()=>{const w=r.w*r.adj,h=w*im.naturalHeight/im.naturalWidth;
-   x.save();x.translate(r.x/100*W,r.y/100*H);x.rotate(r.rot*Math.PI/180);
+   x.save();x.translate(r.x/100*W,r.y/100*H+(r.lift||0));x.rotate(r.rot*Math.PI/180);
    x.drawImage(im,-w/2,-h/2,w,h);x.restore();res()};
   im.onerror=res;im.src=r.el.src})}
  const a=document.createElement("a");a.download="sandy-tryon.png";a.href=c.toDataURL("image/png");a.click();
