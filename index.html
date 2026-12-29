@@ -1497,7 +1497,8 @@ const LIST_ROUTES=["#/home","#/shop","#/offers","#/brands","#/favourites",""];
 /* ---------- SNOWFALL EFFECT (admin toggle: features.snowfall, default ON) ---------- */
 let snowCanvas=null,snowCtx=null,snowFlakes=[],snowRaf=null,snowLast=0;
 const snowReduced=()=>{try{return window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){return false}};
-const snowEnabled=()=>!DB.features||DB.features.snowfall!==false;
+const snowOnCheckout=()=>{const raw=(location.hash||"").replace(/^#\/?/,"");return raw.split("?")[0]==="checkout"};
+const snowEnabled=()=>!snowOnCheckout()&&(!DB.features||DB.features.snowfall!==false);
 function snowResize(){if(!snowCanvas)return;snowCanvas.width=window.innerWidth;snowCanvas.height=window.innerHeight}
 function snowMakeFlakes(){const n=Math.max(24,Math.min(36,Math.round(window.innerWidth/32)));snowFlakes=[];
  /* Mostly original soft dots (~85%), a few hexagonal crystals mixed in (~15%, spread evenly) */
@@ -1552,7 +1553,7 @@ function saveScrollState(route){if(!route||!isListRoute(route))return;
 function applyPendingRestore(){if(!pendingRestore)return;const y=pendingRestore.y||0;
  const goY=()=>window.scrollTo({top:y,behavior:"instant"});
  goY();setTimeout(goY,120);setTimeout(goY,450);setTimeout(()=>{goY();pendingRestore=null},900)}
-function router(){maybeWheelBtn();
+function router(){maybeWheelBtn();updateSnowfall();
  const curHash=location.hash||"#/home";
  if(lastRoute&&lastRoute!==curHash)saveScrollState(lastRoute);
  const isBack=routeStack.length>1&&routeStack[routeStack.length-2]===curHash;
