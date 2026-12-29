@@ -1557,17 +1557,17 @@ const snowEnabled=()=>!snowOnCheckout()&&!document.body.classList.contains("tryo
 function snowResize(){if(!snowCanvas)return;snowDPR=Math.min(2,window.devicePixelRatio||1);
  snowCanvas.width=Math.round(window.innerWidth*snowDPR);snowCanvas.height=Math.round(window.innerHeight*snowDPR);
  if(snowCtx)snowCtx.setTransform(snowDPR,0,0,snowDPR,0,0)}
-function snowMakeFlakes(){const n=Math.max(24,Math.min(36,Math.round(window.innerWidth/32)));snowFlakes=[];
+function snowMakeFlakes(){const n=Math.max(29,Math.min(43,Math.round(window.innerWidth/27)));snowFlakes=[];
  /* Mostly original soft dots (~85%), a few hexagonal crystals mixed in (~15%, spread evenly) */
  const crystalCount=Math.round(n*.15);
  for(let i=0;i<n;i++){const crystal=Math.floor((i+1)*crystalCount/n)>Math.floor(i*crystalCount/n);snowFlakes.push({crystal,x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,
-  size:crystal?8+Math.random()*6:.8+Math.random()*1.9,sp:.22+Math.random()*.5,ph:Math.random()*Math.PI*2,amp:8+Math.random()*22,
+  size:crystal?10+Math.random()*7:.8+Math.random()*1.9,sp:.22+Math.random()*.5,ph:Math.random()*Math.PI*2,amp:8+Math.random()*22,
   sway:.4+Math.random()*.7,op:.45+Math.random()*.45,pink:Math.random()<.25,
   rot:Math.random()*Math.PI*2,rotSp:(Math.random()<.5?-1:1)*(.0015+Math.random()*.004),sv:i%3})}}
 /* Hexagonal crystals are pre-rendered once as high-resolution translucent
-   sprites (3 dendrite variants, icy + pink), then drawn scaled/rotated.
+   sprites (3 dendrite variants, pure icy white), then drawn scaled/rotated.
    The fill stays semi-transparent so the product shows through the crystal,
-   like real ice refracting what is behind it. Count/size/speed unchanged. */
+   like real ice refracting what is behind it. */
 let snowSprites=null;
 function snowTaper(c,x1,y1,x2,y2,w1,w2,fill,edge){const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
  c.beginPath();c.moveTo(x1+nx*w1,y1+ny*w1);c.lineTo(x2+nx*w2,y2+ny*w2);
@@ -1577,12 +1577,12 @@ function snowHex(c,r,fill,edge,lw){c.beginPath();
  for(let a=0;a<6;a++){const ang=a*Math.PI/3-Math.PI/2,px=Math.cos(ang)*r,py=Math.sin(ang)*r;
   if(a===0)c.moveTo(px,py);else c.lineTo(px,py)}
  c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=edge;c.lineWidth=lw;c.stroke()}
-function makeSnowSprite(v,pink){const S=192,C=S/2,R=70,cv=document.createElement("canvas");
+function makeSnowSprite(v){const S=192,C=S/2,R=70,cv=document.createElement("canvas");
  cv.width=S;cv.height=S;const c=cv.getContext("2d");if(!c)return cv;
- const edge=pink?"rgba(232,130,182,.60)":"rgba(126,184,240,.62)";
+ const edge="rgba(148,163,184,.55)";
  const glow=c.createRadialGradient(C,C,0,C,C,94);
- glow.addColorStop(0,pink?"rgba(255,205,230,.40)":"rgba(205,235,255,.46)");
- glow.addColorStop(.55,pink?"rgba(244,143,193,.16)":"rgba(165,215,255,.18)");
+ glow.addColorStop(0,"rgba(255,255,255,.50)");
+ glow.addColorStop(.55,"rgba(241,245,249,.20)");
  glow.addColorStop(1,"rgba(255,255,255,0)");
  c.fillStyle=glow;c.beginPath();c.arc(C,C,94,0,Math.PI*2);c.fill();
  c.translate(C,C);c.lineCap="round";c.lineJoin="round";
@@ -1592,9 +1592,9 @@ function makeSnowSprite(v,pink){const S=192,C=S/2,R=70,cv=document.createElement
  const ang=[.82,.74,.90][v];
  for(let a=0;a<6;a++){c.save();c.rotate(a*Math.PI/3);
   const fill=c.createLinearGradient(0,0,0,-R);
-  fill.addColorStop(0,"rgba(255,255,255,.74)");
-  fill.addColorStop(.55,pink?"rgba(255,190,220,.50)":"rgba(190,228,255,.50)");
-  fill.addColorStop(1,pink?"rgba(244,143,193,.34)":"rgba(150,205,250,.34)");
+  fill.addColorStop(0,"rgba(255,255,255,.86)");
+  fill.addColorStop(.55,"rgba(248,250,252,.62)");
+  fill.addColorStop(1,"rgba(226,232,240,.42)");
   for(const [t,lf] of pats)for(const side of[-1,1]){
    const bx=side*Math.sin(ang)*lf*R,by=-(t+Math.cos(ang)*lf)*R;
    snowTaper(c,0,-t*R,bx,by,R*.036,R*.006,fill,edge);
@@ -1604,14 +1604,14 @@ function makeSnowSprite(v,pink){const S=192,C=S/2,R=70,cv=document.createElement
   c.beginPath();c.moveTo(-R*.020,-R*.12);c.lineTo(-R*.006,-R*.92);
   c.strokeStyle="rgba(255,255,255,.88)";c.lineWidth=2;c.stroke();
   c.beginPath();c.moveTo(R*.024,-R*.10);c.lineTo(R*.008,-R*.86);
-  c.strokeStyle=pink?"rgba(232,130,182,.38)":"rgba(110,175,240,.40)";c.lineWidth=1.5;c.stroke();
+  c.strokeStyle="rgba(148,163,184,.42)";c.lineWidth=1.5;c.stroke();
   c.beginPath();c.moveTo(0,-R);c.lineTo(R*.058,-R+R*.075);c.lineTo(0,-R+R*.15);c.lineTo(-R*.058,-R+R*.075);
   c.closePath();c.fillStyle="rgba(255,255,255,.78)";c.fill();c.strokeStyle=edge;c.lineWidth=1.3;c.stroke();
   c.restore()}
  const plate=c.createRadialGradient(0,0,0,0,0,R*.26);
- plate.addColorStop(0,"rgba(255,255,255,.82)");
- plate.addColorStop(.65,pink?"rgba(255,205,230,.46)":"rgba(195,232,255,.46)");
- plate.addColorStop(1,pink?"rgba(244,143,193,.30)":"rgba(150,205,250,.30)");
+ plate.addColorStop(0,"rgba(255,255,255,.92)");
+ plate.addColorStop(.65,"rgba(248,250,252,.56)");
+ plate.addColorStop(1,"rgba(226,232,240,.38)");
  snowHex(c,R*.245,plate,edge,2);
  snowHex(c,R*.158,"rgba(255,255,255,.40)",edge,1.5);
  snowHex(c,R*.092,"rgba(255,255,255,.58)",edge,1.2);
@@ -1619,9 +1619,9 @@ function makeSnowSprite(v,pink){const S=192,C=S/2,R=70,cv=document.createElement
  core.addColorStop(0,"rgba(255,255,255,.96)");core.addColorStop(1,"rgba(255,255,255,0)");
  c.fillStyle=core;c.beginPath();c.arc(0,0,R*.12,0,Math.PI*2);c.fill();
  return cv}
-function getSnowSprites(){if(!snowSprites)snowSprites=[0,1,2].map(v=>({ice:makeSnowSprite(v,false),pink:makeSnowSprite(v,true)}));return snowSprites}
-function drawSnowflake(x,y,size,rot,alpha,pink,sv){
- const spr=getSnowSprites()[sv||0][pink?"pink":"ice"],d=size*192/140,c=snowCtx;
+function getSnowSprites(){if(!snowSprites)snowSprites=[0,1,2].map(v=>makeSnowSprite(v));return snowSprites}
+function drawSnowflake(x,y,size,rot,alpha,sv){
+ const spr=getSnowSprites()[sv||0],d=size*192/140,c=snowCtx;
  c.save();c.translate(x,y);c.rotate(rot);c.globalAlpha=alpha;
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";
  c.drawImage(spr,-d/2,-d/2,d,d);c.restore()}
@@ -1635,7 +1635,7 @@ function snowStep(ts){snowRaf=null;
   if(f.y>h+f.size){f.y=-f.size;f.x=Math.random()*w}
   const alpha=dark?f.op:Math.min(1,f.op+.15);
   const flakeColor=f.pink?"rgba(244,143,193,"+alpha+")":(dark?"rgba(255,255,255,"+alpha+")":"rgba(205,215,235,"+alpha+")");
-  if(f.crystal){snowCtx.shadowBlur=0;drawSnowflake(x,f.y,f.size,f.rot,alpha,f.pink,f.sv)}
+  if(f.crystal){snowCtx.shadowBlur=0;drawSnowflake(x,f.y,f.size,f.rot,alpha,f.sv)}
   else{snowCtx.shadowColor=dark?"rgba(255,255,255,.65)":"rgba(175,165,205,.6)";snowCtx.shadowBlur=dark?5:3;
    snowCtx.beginPath();snowCtx.arc(x,f.y,f.size,0,Math.PI*2);snowCtx.fillStyle=flakeColor;snowCtx.fill()}
   snowCtx.shadowBlur=0}
