@@ -785,7 +785,7 @@ function fetchOrders(){if(!sbReady||ordersFetched)return Promise.resolve(false);
   DB.orders=[...DB.orders.filter(o=>!codes.has(o.code)),...server].sort((a,b)=>new Date(a.date)-new Date(b.date));save();return true}).catch(()=>{ordersFetched=false;return false})}
 function fetchOrderByCode(code){if(!sbReady)return Promise.resolve(null);
  return sbFetch("orders?id=eq."+encodeURIComponent(code)+"&select=data").then(rows=>{const o=rows&&rows[0]&&rows[0].data;if(o&&!DB.orders.find(x=>x.code===o.code)){DB.orders.push(o);save()}return o||null}).catch(()=>null)}
-/* ---------- VISIT TRACKING ---------- */
+/* ---------- VISIT TRACKING (one record per IP+device) ---------- */
 let visitSession=null,visitsRows=null,visitsFetched=false,visitsFetching=false,visitsError=false;
 function deviceInfo(){const ua=navigator.userAgent||"";
  const os=/Android/i.test(ua)?"Android":/iPhone|iPad|iPod/i.test(ua)?"iOS":/Windows/i.test(ua)?"Windows":/Mac OS/i.test(ua)?"macOS":/Linux/i.test(ua)?"Linux":"غير معروف";
@@ -793,55 +793,104 @@ function deviceInfo(){const ua=navigator.userAgent||"";
  const tablet=/iPad|Tablet/i.test(ua)||(/Android/i.test(ua)&&!/Mobile/i.test(ua));
  const mobile=/Mobi|iPhone|iPod|Android.*Mobile/i.test(ua);
  return{deviceType:tablet?"tablet":mobile?"mobile":"desktop",os,browser}}
-function visitData(){const v=visitSession;if(!v)return null;
- return{startedAt:new Date(v.startedAt).toISOString(),date:cairoDateStr(new Date(v.startedAt)),
-  deviceType:v.deviceType,os:v.os,browser:v.browser,
-  screen:(window.screen?screen.width+"x"+screen.height:""),referrer:document.referrer||"",
-  lang:lang(),ip:v.ip||"غير معروف",
-  durationSec:Math.round((Date.now()-v.startedAt)/1000),pages:v.pages,lastPage:v.lastPage,
-  lastSeenAt:new Date().toISOString(),
-  ua:(navigator.userAgent||"").slice(0,200)}}
-function upsertVisit(){if(!visitSession||!sbReady)return Promise.resolve(false);
+function hashStr(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (h2>>>0).toString(36)+(h1>>>0).toString(36)}
+function screenStr(){return window.screen?screen.width+"x"+screen.height:""}
+function fingerprintOf(v){if(v&&v.fingerprint)return v.fingerprint;
+ return hashStr([v&&v.ip||"",v&&v.deviceType||"",v&&v.os||"",v&&v.browser||"",v&&v.screen||""].join("|"))}
+function visitData(offline){const v=visitSession;if(!v)return null;
+ const dur=Math.round((Date.now()-v.startedAt)/1000);
+ return{fingerprint:v.fingerprint,startedAt:new Date(v.startedAt).toISOString(),
+  firstSeenAt:v.firstSeenAt,lastSeenAt:new Date().toISOString(),date:cairoDateStr(),
+  deviceType:v.deviceType,os:v.os,browser:v.browser,screen:screenStr(),
+  referrer:document.referrer||v.referrer||"",lang:lang(),ip:v.ip||"غير معروف",
+  visitCount:v.visitCount,visitDates:v.visitDates,
+  durationSec:(v.baseDuration||0)+dur,sessionDurationSec:dur,
+  pages:(v.basePages||0)+v.pages,sessionPages:v.pages,lastPage:v.lastPage,
+  online:!offline,ua:(navigator.userAgent||"").slice(0,200)}}
+function upsertVisit(offline){if(!visitSession||!visitSession.ready||!sbReady)return Promise.resolve(false);
  return sbFetch("visits",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},
-  body:JSON.stringify({id:visitSession.id,data:visitData()})}).then(()=>true).catch(()=>false)}
-function visitBeacon(){if(!visitSession||!sbReady)return;
+  body:JSON.stringify({id:visitSession.id,data:visitData(offline)})}).then(()=>true).catch(()=>false)}
+function visitBeacon(){if(!visitSession||!visitSession.ready||!sbReady)return;
  try{fetch(SB_URL+"/rest/v1/visits",{method:"POST",keepalive:true,
   headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},
-  body:JSON.stringify({id:visitSession.id,data:visitData()})}).catch(()=>{})}catch(e){}}
+  body:JSON.stringify({id:visitSession.id,data:visitData(true)})}).catch(()=>{})}catch(e){}}
 function startVisitTracking(){if(visitSession)return;
  const info=deviceInfo();
- visitSession={id:"v-"+Date.now().toString(36)+Math.random().toString(36).slice(2,10),
-  startedAt:Date.now(),pages:1,lastPage:location.hash||"#/home",ip:"",...info};
- bumpDaily("visits");
+ visitSession={id:"",fingerprint:"",ready:false,startedAt:Date.now(),pages:1,
+  lastPage:location.hash||"#/home",ip:"",referrer:document.referrer||"",
+  firstSeenAt:new Date().toISOString(),visitCount:1,visitDates:{},basePages:0,baseDuration:0,...info};
  const ipP=Promise.race([fetch("https://api.ipify.org?format=json").then(r=>r.json()),
    new Promise((_,rej)=>setTimeout(rej,3500))])
   .then(j=>{if(j&&j.ip)visitSession.ip=String(j.ip)}).catch(()=>{});
- ipP.then(()=>upsertVisit());
+ ipP.then(async()=>{
+  let ipKey=visitSession.ip;
+  if(!ipKey){try{ipKey=localStorage.getItem("sandy_device_key")||"";if(!ipKey){ipKey="dev-"+Math.random().toString(36).slice(2,12);localStorage.setItem("sandy_device_key",ipKey)}}catch(e){ipKey="unknown"}}
+  visitSession.fingerprint=hashStr([ipKey,visitSession.deviceType,visitSession.os,visitSession.browser,screenStr()].join("|"));
+  visitSession.id="d-"+visitSession.fingerprint;
+  const today=cairoDateStr();
+  for(let i=0;i<40&&!sbReady&&!sbInitDone;i++)await new Promise(r=>setTimeout(r,250));
+  if(sbReady){try{const rows=await sbFetch("visits?id=eq."+encodeURIComponent(visitSession.id)+"&select=data");
+   const old=rows&&rows[0]&&rows[0].data;
+   if(old){visitSession.firstSeenAt=old.firstSeenAt||old.startedAt||visitSession.firstSeenAt;
+    visitSession.visitCount=(+old.visitCount||1)+1;
+    visitSession.visitDates=old.visitDates||{};
+    visitSession.basePages=+old.pages||0;visitSession.baseDuration=+old.durationSec||0;
+    if(old.referrer&&!visitSession.referrer)visitSession.referrer=old.referrer}}catch(e){}}
+  visitSession.visitDates[today]=(visitSession.visitDates[today]||0)+1;
+  visitSession.ready=true;bumpDaily("visits");upsertVisit()});
  setInterval(()=>{if(document.visibilityState==="visible")upsertVisit()},30000);
- document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")visitBeacon()});
- window.addEventListener("pagehide",visitBeacon)}
+ document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="hidden")visitBeacon();else upsertVisit()});
+ window.addEventListener("pagehide",visitBeacon);
+ window.addEventListener("beforeunload",visitBeacon)}
 function trackPage(hash){if(!visitSession)return;
  if(visitSession.lastPage!==hash){visitSession.pages++;visitSession.lastPage=hash}}
+function mergeVisitRows(rows){const groups=new Map();
+ (rows||[]).forEach(v=>{if(!v)return;const k=fingerprintOf(v);
+  if(!groups.has(k))groups.set(k,[]);groups.get(k).push(v)});
+ const out=[];
+ groups.forEach((list,k)=>{
+  /* merged device records (with fingerprint) supersede legacy per-session rows */
+  const fresh=list.filter(v=>v.fingerprint);
+  const use=fresh.length?fresh:list;
+  let cur=null;
+  use.forEach(v=>{
+   if(!cur){cur={...v,fingerprint:k,visitCount:+v.visitCount||1,
+     firstSeenAt:v.firstSeenAt||v.startedAt,lastSeenAt:v.lastSeenAt||v.startedAt,
+     pages:+v.pages||1,durationSec:+v.durationSec||0,visitDates:{...(v.visitDates||{})}};return}
+   const newer=new Date(v.lastSeenAt||v.startedAt)>new Date(cur.lastSeenAt||cur.startedAt);
+   const dates={...cur.visitDates};Object.entries(v.visitDates||{}).forEach(([d,n])=>dates[d]=(dates[d]||0)+(+n||0));
+   if(!Object.keys(v.visitDates||{}).length&&v.date)dates[v.date]=(dates[v.date]||0)+1;
+   cur={...(newer?v:cur),fingerprint:k,
+    visitCount:(+cur.visitCount||1)+(+v.visitCount||1),
+    firstSeenAt:new Date(v.firstSeenAt||v.startedAt)<new Date(cur.firstSeenAt)?(v.firstSeenAt||v.startedAt):cur.firstSeenAt,
+    lastSeenAt:newer?(v.lastSeenAt||v.startedAt):cur.lastSeenAt,
+    pages:(+cur.pages||0)+(+v.pages||0),durationSec:(+cur.durationSec||0)+(+v.durationSec||0),
+    visitDates:dates,online:newer?v.online:cur.online}});
+  if(cur)out.push(cur)});
+ return out}
 function fetchVisits(force){if(!sbReady)return Promise.resolve(false);
  if(visitsFetching)return Promise.resolve(false);
  if(visitsFetched&&!force)return Promise.resolve(true);
  visitsFetching=true;
  return sbFetch("visits?select=data,created_at&order=created_at.desc&limit=1000")
-  .then(rows=>{visitsRows=(Array.isArray(rows)?rows:[]).map(r=>r.data).filter(Boolean);
+  .then(rows=>{visitsRows=mergeVisitRows((Array.isArray(rows)?rows:[]).map(r=>r.data).filter(Boolean));
    visitsFetched=true;visitsError=false;visitsFetching=false;return true})
   .catch(()=>{visitsRows=visitsRows||[];visitsFetched=true;visitsError=true;visitsFetching=false;return false})}
 /* live counters above visits table */
 const EYE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><line x1="2" y1="12" x2="22" y2="12"/></svg>';
 function activeVisitors(rows,now){now=now||Date.now();
- return (rows||[]).filter(v=>{const ls=v&&v.lastSeenAt?new Date(v.lastSeenAt).getTime():NaN;
+ return mergeVisitRows(rows).filter(v=>{if(v.online===false)return false;
+  const ls=v.lastSeenAt?new Date(v.lastSeenAt).getTime():NaN;
   return isFinite(ls)&&(now-ls)<=75000&&(now-ls)>=-5000}).length}
 function dailyVisitCounts(rows){
  const today=cairoDateStr(),yesterday=shiftDateStr(today,-1);
  if(!rows||visitsError){const d=DB.daily||{};
   return{today:(d[today]&&d[today].visits)||0,yesterday:(d[yesterday]&&d[yesterday].visits)||0}}
- let t=0,y=0;rows.forEach(v=>{const ds=v.date||cairoDateStr(new Date(v.startedAt));
-  if(ds===today)t++;else if(ds===yesterday)y++});
+ let t=0,y=0;rows.forEach(v=>{if(v.visitDates&&Object.keys(v.visitDates).length){
+   t+=+v.visitDates[today]||0;y+=+v.visitDates[yesterday]||0}
+  else{const ds=v.date||cairoDateStr(new Date(v.startedAt));if(ds===today)t++;else if(ds===yesterday)y++}});
  return{today:t,yesterday:y}}
 let visitsLiveTimer=null;
 function armVisitsLiveRefresh(){
@@ -1330,11 +1379,11 @@ const visitDay=v=>v.date||cairoDateStr(new Date(v.startedAt));
 const deviceLabel=v=>v.deviceType==="mobile"?t("موبايل","Mobile"):v.deviceType==="tablet"?t("تابلت","Tablet"):t("كمبيوتر","Desktop");
 function dailyStats(ds){
  const day=(DB.daily||{})[ds]||{views:{},likes:{},visits:0};
- const vrows=(visitsRows||[]).filter(v=>visitDay(v)===ds);
- const uniq=new Set(vrows.map(v=>v.ip&&v.ip!=="غير معروف"?v.ip:(v.deviceType+"|"+v.os+"|"+v.screen)));
+ const vrows=(visitsRows||[]).filter(v=>v.visitDates&&Object.keys(v.visitDates).length?(+v.visitDates[ds]>0):visitDay(v)===ds);
+ const uniq=new Set(vrows.map(v=>fingerprintOf(v)));
  const avgDur=vrows.length?Math.round(vrows.reduce((a,v)=>a+(+v.durationSec||0),0)/vrows.length):0;
  const ords=DB.orders.filter(o=>o.date&&cairoDateStr(new Date(o.date))===ds);
- return{day,visits:visitsRows?vrows.length:(day.visits||0),unique:uniq.size,avgDur,
+ return{day,visits:visitsRows?vrows.reduce((a,v)=>a+(v.visitDates&&Object.keys(v.visitDates).length?(+v.visitDates[ds]||0):1),0):(day.visits||0),unique:uniq.size,avgDur,
   orders:ords.length,revenue:ords.reduce((a,o)=>a+(+o.total||0),0),
   items:ords.reduce((a,o)=>a+(o.items||[]).reduce((x,i)=>x+(+i.q||0),0),0),
   pviews:Object.values(day.views||{}).reduce((a,n)=>a+n,0),
@@ -1379,8 +1428,8 @@ function renderAdminTab(){const el=$("#admin-body");if(!el)return;
   armVisitsLiveRefresh();
   if(!visitsFetched&&sbReady)fetchVisits().then(()=>{if(adminTab==="visits")renderAdminTab()});
   const liveNow=activeVisitors(visitsRows),dayCounts=dailyVisitCounts(visitsRows);
-  const rows=(visitsRows||[]).filter(v=>visitDay(v)===visitsDate)
-   .slice().sort((a,b)=>new Date(b.startedAt)-new Date(a.startedAt));
+  const rows=(visitsRows||[]).slice()
+   .sort((a,b)=>new Date(b.lastSeenAt||b.startedAt)-new Date(a.lastSeenAt||a.startedAt));
   const shown=rows.slice(0,visitsLimit);
   const fmtDT=iso=>{try{return new Intl.DateTimeFormat(lang()==="ar"?"ar-EG":"en-GB",
     {timeZone:"Africa/Cairo",dateStyle:"medium",timeStyle:"short"}).format(new Date(iso))}catch(e){return iso}};
@@ -1392,21 +1441,25 @@ function renderAdminTab(){const el=$("#admin-body");if(!el)return;
     <span><b>${t("مشاهدات النهاردة","Views today")}: ${dayCounts.today.toLocaleString()} · ${t("امبارح","Yesterday")}: ${dayCounts.yesterday.toLocaleString()}</b>
     <small>${t("مشاهدات يومية","Daily views")}</small></span></div>
   </div>
-  ${dateBar(visitsDate,"setVisitsDate")}
   <button class="mini" onclick="fetchVisits(true).then(()=>renderAdminTab())">${t("تحديث","Refresh")}</button>
-  <p style="color:var(--mut);font-size:13px;margin:10px 0">${t("زيارات اليوم ده: ","Visits that day: ")}<b>${rows.length}</b></p>
+  <p style="color:var(--mut);font-size:13px;margin:10px 0">${t("أجهزة مسجلة (صف واحد لكل جهاز/IP): ","Registered devices (one row per device/IP): ")}<b>${rows.length}</b></p>
   ${visitsError?`<p style="color:#e0393e;font-weight:800">${t("جدول الزيارات لسه مش متفعل على السيرفر.","Visits table is not enabled on the server yet.")}</p>`
   :!visitsFetched?`<p style="color:var(--mut)">${t("جاري تحميل الزيارات…","Loading visits…")}</p>`
   :rows.length?`<div class="visits-wrap"><table><tr>
-   <th>${t("التاريخ والوقت","Date & time")}</th><th>${t("الجهاز","Device")}</th>
+   <th>${t("الحالة","Status")}</th><th>${t("الجهاز","Device")}</th>
    <th>${t("النظام / المتصفح","OS / Browser")}</th><th>IP</th>
-   <th>${t("مدة الزيارة","Duration")}</th><th>${t("صفحات شاهدها","Pages viewed")}</th></tr>
-   ${shown.map(v=>`<tr><td>${esc(fmtDT(v.startedAt))}</td><td>${deviceLabel(v)}</td>
+   <th>${t("عدد الزيارات","Visits")}</th><th>${t("أول ظهور","First seen")}</th>
+   <th>${t("آخر ظهور","Last seen")}</th>
+   <th>${t("إجمالي المدة","Total duration")}</th><th>${t("صفحات شاهدها","Pages viewed")}</th></tr>
+   ${shown.map(v=>{const on=v.online!==false&&(Date.now()-new Date(v.lastSeenAt||v.startedAt).getTime())<=75000;
+    return `<tr><td>${on?t("أونلاين","Online"):t("غير متصل","Offline")}</td><td>${deviceLabel(v)}</td>
     <td>${esc(v.os||"")} / ${esc(v.browser||"")}</td><td class="ip">${esc(v.ip||"غير معروف")}</td>
-    <td>${fmtDur(v.durationSec)}</td><td>${(+v.pages||1).toLocaleString()}</td></tr>`).join("")}
+    <td>${(+v.visitCount||1).toLocaleString()}</td><td>${esc(fmtDT(v.firstSeenAt||v.startedAt))}</td>
+    <td>${esc(fmtDT(v.lastSeenAt||v.startedAt))}</td>
+    <td>${fmtDur(v.durationSec)}</td><td>${(+v.pages||1).toLocaleString()}</td></tr>`}).join("")}
    </table></div>
    ${rows.length>visitsLimit?`<button class="btn ghost" style="margin-top:14px" onclick="visitsLimit+=50;renderAdminTab()">${t("عرض المزيد","Load more")} (${rows.length-visitsLimit})</button>`:""}`
-  :`<div class="empty"><h3>${t("مفيش زيارات مسجلة في اليوم ده","No visits recorded that day")}</h3></div>`}
+  :`<div class="empty"><h3>${t("مفيش أجهزة مسجلة لسه","No devices recorded yet")}</h3></div>`}
   <p class="privnote">${t("ملحوظة خصوصية: نوع الجهاز والـ IP ومدة الزيارة بيتسجلوا لتحليلات المتجر بس وبيظهروا هنا في لوحة التحكم.","Privacy note: device type, IP and visit duration are recorded for store analytics only and shown here in the admin panel.")}</p>
   </div>`}
  else if(adminTab==="products"){
