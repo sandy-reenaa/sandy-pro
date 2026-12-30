@@ -180,6 +180,10 @@ nav.cats a:hover,nav.cats a.on{background:var(--pink);color:#fff}
 .gal-main img{transition:opacity .6s ease,transform .6s ease}.gal-main.fading img{opacity:.15;transform:scale(1.03)}.gal-main.zoom img{transition:transform .35s}
 .galdots{position:absolute;bottom:10px;inset-inline:0;display:flex;justify-content:center;gap:6px;z-index:3;pointer-events:none}.galdots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.55);box-shadow:0 1px 4px rgba(0,0,0,.35);transition:.35s}.galdots i.on{width:20px;background:var(--pink,#e91e63)}
 @media(prefers-reduced-motion:reduce){.gal-main img{transition:none}}
+.gal-small{width:60%;margin-inline:auto}
+.gal-small .thumbs{justify-content:center;flex-wrap:wrap}
+.gal-small .thumbs button{width:47px;height:47px}
+@media(max-width:640px){.gal-small .gal-main{height:min(75vw,31.2vh)}.gal-small .thumbs button{width:34px;height:34px}}
 .thumbs{display:flex;gap:11px;margin-top:13px}
 .thumbs button{width:78px;height:78px;border-radius:14px;overflow:hidden;border:2.5px solid transparent;padding:0;transition:.2s}
 .thumbs button.on{border-color:var(--pink);transform:translateY(-3px)}
@@ -676,7 +680,14 @@ function seed(){return{
 }}
 let DB;
 try{const raw=localStorage.getItem(KEY);DB=raw?JSON.parse(raw):seed();if(!DB||!Array.isArray(DB.products)||!DB.products.length)DB=seed();else{const sd=seed();sd.products.forEach(sp=>{if(!DB.products.find(x=>x.id===sp.id))DB.products.push(sp)})}}catch(e){DB=seed()}
-applyProductMeta(DB.products);normalizePromoSettings();
+applyProductMeta(DB.products);
+if(!DB.stats||typeof DB.stats!=="object")DB.stats={baseViews:128400,realViews:0};
+if(DB.stats.baseViews==null)DB.stats.baseViews=128400;if(DB.stats.realViews==null)DB.stats.realViews=0;
+if(!Array.isArray(DB.orders))DB.orders=[];if(!Array.isArray(DB.favs))DB.favs=[];
+if(!DB.cart||typeof DB.cart!=="object")DB.cart={};
+if(!DB.admin||typeof DB.admin!=="object")DB.admin={hash:"",fails:0,lockUntil:0};
+if(!DB.settings||typeof DB.settings!=="object")DB.settings={};
+normalizePromoSettings();
 if(!DB.features||typeof DB.features!=="object")DB.features={};
 if(DB.features.snowfall===undefined)DB.features.snowfall=true;if(DB.features.tryOn===undefined)DB.features.tryOn=true;
 try{const _lc=localStorage.getItem("sandy_lang_choice");DB.lang=(_lc==="en"||_lc==="ar")?_lc:"ar"}catch(e){DB.lang="ar"}
@@ -1118,7 +1129,7 @@ function viewProduct(id){const p=prod(id);if(!p||p.hidden){setView(`<div class="
  const related=visible().filter(x=>x.id!==p.id&&(x.cat===p.cat||x.brand===p.brand)).slice(0,4);
  const fav=DB.favs.includes(p.id);
  setView(`<div class="pd">
- <div><div class="gal-main" id="galmain" onclick="this.classList.toggle('zoom');galPause(6000)" onmousemove="zoomMove(event,this)" ontouchstart="galPause(6000)" onmouseenter="galHold=true" onmouseleave="galHold=false"><img id="galimg" src="${esc(p.imgs[0])}" alt="${esc(t(p.ar,p.en))}">
+ <div class="${p.id==="rose-berry-lipliner"?"gal-small":""}"><div class="gal-main" id="galmain" onclick="this.classList.toggle('zoom');galPause(6000)" onmousemove="zoomMove(event,this)" ontouchstart="galPause(6000)" onmouseenter="galHold=true" onmouseleave="galHold=false"><img id="galimg" src="${esc(p.imgs[0])}" alt="${esc(t(p.ar,p.en))}">
  ${off?`<span class="off-badge">-${off}%</span>`:""}${p.imgs.length>1?`<div class="galdots">${p.imgs.map((_,i)=>`<i class="${i===0?"on":""}"></i>`).join("")}</div>`:""}</div>
  <div class="thumbs">${p.imgs.map((im,i)=>`<button class="${i===0?"on":""}" onclick="setGal('${esc(im)}',this)"><img src="${esc(im)}" alt=""></button>`).join("")}</div></div>
  <div><div class="brand" style="color:var(--pink);font-weight:800;letter-spacing:1.2px">${esc(p.brand)} · ${catName(p.cat)}</div>
@@ -1367,7 +1378,7 @@ function viewAdmin(){
  <div class="admin-tabs">${tabs.map(x=>`<button class="chip ${adminTab===x[0]?"on":""}" onclick="adminTab='${x[0]}';editId=null;router()">${x[1]}</button>`).join("")}
  <button class="chip" onclick="sessionStorage.removeItem('sandy_admin');go('#/home')">${t("تسجيل خروج","Logout")}</button></div>
  <div id="admin-body" style="padding-bottom:44px"></div>`);
- ordersFetched=false;requestAnimationFrame(()=>setTimeout(()=>{renderAdminTab();setTimeout(()=>{fetchOrders().then(ok=>{if(ok&&adminTab==="orders")renderAdminTab()});fetchVisits(true).then(()=>{if(adminTab==="stats"||adminTab==="visits")renderAdminTab()})},350)},30))}
+ ordersFetched=false;setTimeout(()=>{renderAdminTab();setTimeout(()=>{fetchOrders().then(ok=>{if(ok&&adminTab==="orders")renderAdminTab()});fetchVisits(true).then(()=>{if(adminTab==="stats"||adminTab==="visits")renderAdminTab()})},350)},260)}
 function adminSetPw(){const a=$("#ad-pw1").value,b=$("#ad-pw2").value;
  if(a.length<8){toast(t("كلمة السر 8 أحرف على الأقل","At least 8 characters"));return}
  if(a!==b){toast(t("كلمتا السر مش متطابقتين","Passwords do not match"));return}
@@ -1398,7 +1409,9 @@ function dailyStats(ds){
   items:ords.reduce((a,o)=>a+(o.items||[]).reduce((x,i)=>x+(+i.q||0),0),0),
   pviews:Object.values(day.views||{}).reduce((a,n)=>a+n,0),
   likes:Object.values(day.likes||{}).reduce((a,n)=>a+n,0)}}
-function renderAdminTab(){const el=$("#admin-body");if(!el)return;
+function renderAdminTab(){const el=$("#admin-body");if(!el){setTimeout(renderAdminTab,220);return}
+ try{renderAdminTabInner(el)}catch(e){console.error(e);el.innerHTML=`<div class="panel"><h3>${t("حصل خطأ في تحميل القسم ده","This section failed to load")}</h3><p style="color:var(--mut);line-height:1.9">${esc(e&&e.message||e)}</p><button class="btn" onclick="renderAdminTab()">${t("حاولي تاني","Try again")}</button></div>`}}
+function renderAdminTabInner(el){
  if(adminTab!=="visits"&&visitsLiveTimer){clearInterval(visitsLiveTimer);visitsLiveTimer=null}
  if(adminTab==="stats"){const sales=DB.orders.reduce((a,o)=>a+o.total,0);
   if(!visitsFetched&&sbReady)fetchVisits().then(()=>{if(adminTab==="stats")renderAdminTab()});
