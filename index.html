@@ -679,6 +679,7 @@ try{const raw=localStorage.getItem(KEY);DB=raw?JSON.parse(raw):seed();if(!DB||!A
 applyProductMeta(DB.products);normalizePromoSettings();
 if(!DB.features||typeof DB.features!=="object")DB.features={};
 if(DB.features.snowfall===undefined)DB.features.snowfall=true;if(DB.features.tryOn===undefined)DB.features.tryOn=true;
+try{const _lc=localStorage.getItem("sandy_lang_choice");DB.lang=(_lc==="en"||_lc==="ar")?_lc:"ar"}catch(e){DB.lang="ar"}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast(t("مساحة التخزين ممتلئة","Storage is full"))}};
 save();
 const lang=()=>DB.lang||"ar";
@@ -1770,7 +1771,7 @@ function router(){maybeWheelBtn();updateSnowfall();
 function playLogo(){const l=$("#logo");l.classList.remove("play");void l.offsetWidth;l.classList.add("play")}
 $("#logo").addEventListener("click",e=>{if((location.hash||"#/home")!=="#/home"&&location.hash!==""){go("#/home")}playLogo()});
 $("#themebtn").addEventListener("click",()=>{DB.theme=DB.theme==="dark"?"light":"dark";save();applyTheme()});
-$("#langbtn").addEventListener("click",()=>{DB.lang=lang()==="ar"?"en":"ar";save();applyChrome();router();playLogo()});
+$("#langbtn").addEventListener("click",()=>{DB.lang=lang()==="ar"?"en":"ar";try{localStorage.setItem("sandy_lang_choice",DB.lang)}catch(e){}save();applyChrome();router();playLogo()});
 [["#hsearch"],["#msearch"]].forEach(([sel])=>{$(sel).addEventListener("keydown",e=>{
  if(e.key==="Enter")go("#/shop?q="+encodeURIComponent(e.target.value.trim()))})});
 DB.stats.realViews=(DB.stats.realViews||0)+1;save();startVisitTracking();
