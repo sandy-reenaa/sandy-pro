@@ -918,27 +918,36 @@ const devicePasskey=()=>{try{return localStorage.getItem("sandy_passkey_device")
 function offerPasskey(){if(!passkeySupported()||devicePasskey())return;
  openModal(`<div style="text-align:center"><h2 style="font-size:21px;font-weight:900">${t("دخول بالبصمة","Fingerprint login")}</h2>
  <p style="color:var(--mut);line-height:1.9;margin:12px 0 20px">${t("فعّلي بصمة الجهاز ده عشان تدخلي لوحة التحكم بعد كده من غير كلمة سر.","Enable this device's fingerprint to open the admin panel without a password next time.")}</p>
- <button class="btn full" onclick="enrollPasskey()">${t("تفعيل البصمة","Enable fingerprint")}</button>
+ <button class="btn full" data-passkey-btn onclick="enrollPasskey(this)">${t("تفعيل البصمة","Enable fingerprint")}</button>
  <button class="btn ghost full" style="margin-top:10px" onclick="closeModal()">${t("مش دلوقتي","Not now")}</button></div>`)}
-function enrollPasskey(){if(!passkeySupported()){toast(t("البصمة مش متاحة على الجهاز ده","Fingerprint not available on this device"));return}
- navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),
+let passkeyBusy=false;
+function passkeyTimeout(promise,ms){return Promise.race([promise,new Promise((_,rej)=>setTimeout(()=>rej(new Error("passkey-timeout")),ms||30000))])}
+function setPasskeyBtn(btn,busy,label){if(!btn)return;btn.disabled=busy;btn.style.opacity=busy?".65":"";if(label)btn.textContent=label}
+function enrollPasskey(btn){if(passkeyBusy)return;if(!passkeySupported()){toast(t("البصمة مش متاحة على الجهاز ده","Fingerprint not available on this device"));return}
+ passkeyBusy=true;btn=btn||document.querySelector("[data-passkey-btn]");const old=btn?btn.textContent:"";setPasskeyBtn(btn,true,t("جاري تفعيل البصمة…","Enabling fingerprint…"));
+ passkeyTimeout(navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),
   rp:{name:"Sandy-Store",id:location.hostname},
   user:{id:crypto.getRandomValues(new Uint8Array(16)),name:"sandy-admin",displayName:"Sandy Admin"},
   pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
   authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"preferred"},
-  timeout:60000}}).then(cred=>{if(!cred)throw new Error("no cred");
+  timeout:30000}}),30000).then(cred=>{if(!cred)throw new Error("no cred");
    const id=cred.id||bufToB64u(cred.rawId);
    if(!DB.passkeys.includes(id))DB.passkeys.push(id);
    try{localStorage.setItem("sandy_passkey_device",id)}catch(e){}
    save();syncState();closeModal();toast(t("البصمة اتفعّلت على الجهاز ده","Fingerprint enabled on this device"))})
-  .catch(()=>toast(t("ما اتفعّلتش البصمة، الدخول بكلمة السر شغال عادي","Fingerprint not enabled; password login still works")))}
-function passkeyLogin(){const id=devicePasskey();if(!passkeySupported()||!id)return;
- navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),
-  allowCredentials:[{type:"public-key",id:b64uToBuf(id)}],userVerification:"required",timeout:60000}})
-  .then(cred=>{if(cred&&(cred.id===id||bufToB64u(cred.rawId)===id)&&(DB.passkeys||[]).includes(id)){
-    sessionStorage.setItem("sandy_admin","1");toast(t("أهلًا بيكي","Welcome back"));router()}
+  .catch(e=>{closeModal();toast(e&&e.message==="passkey-timeout"?t("البصمة أخدت وقت طويل، ادخلي بكلمة السر","Fingerprint timed out; use password"):t("ما اتفعّلتش البصمة، الدخول بكلمة السر شغال عادي","Fingerprint not enabled; password login still works"))})
+  .finally(()=>{passkeyBusy=false;setPasskeyBtn(btn,false,old)})}
+function passkeyLogin(btn){if(passkeyBusy)return;const id=devicePasskey();if(!passkeySupported()||!id){toast(t("البصمة مش متاحة، ادخلي بكلمة السر","Fingerprint unavailable; use password"));return}
+ passkeyBusy=true;btn=btn||document.querySelector("[data-passkey-btn]");const old=btn?btn.textContent:"";setPasskeyBtn(btn,true,t("جاري التحقق بالبصمة…","Checking fingerprint…"));
+ passkeyTimeout(navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),
+  rpId:location.hostname,allowCredentials:[{type:"public-key",id:b64uToBuf(id)}],userVerification:"required",timeout:30000}}),30000)
+  .then(cred=>{closeModal();
+   if(cred&&(cred.id===id||bufToB64u(cred.rawId)===id)&&(DB.passkeys||[]).includes(id)){
+    sessionStorage.setItem("sandy_admin","1");toast(t("أهلًا بيكي","Welcome back"));
+    requestAnimationFrame(()=>setTimeout(router,50))}
    else toast(t("البصمة مش معروفة، ادخلي بكلمة السر","Fingerprint not recognised; use password"))})
-  .catch(()=>toast(t("ما تمش الدخول بالبصمة، ادخلي بكلمة السر","Fingerprint login failed; use password")))}
+  .catch(e=>{closeModal();toast(e&&e.message==="passkey-timeout"?t("البصمة أخدت وقت طويل، ادخلي بكلمة السر","Fingerprint timed out; use password"):t("ما تمش الدخول بالبصمة، ادخلي بكلمة السر","Fingerprint login failed; use password"))})
+  .finally(()=>{passkeyBusy=false;setPasskeyBtn(btn,false,old)})}
 const ICON={
  heart:'<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.9-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.4 5c3.4 0 5.3 3.6 3.7 6.7C19.5 16.1 12 21 12 21z" transform="scale(.92) translate(1,0)"/></svg>',
  bag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8h14l-1.2 12.2a1.8 1.8 0 0 1-1.8 1.8H8a1.8 1.8 0 0 1-1.8-1.8L5 8z"/><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10"/></svg>',
@@ -1351,14 +1360,14 @@ function viewAdmin(){
   ${locked?`<p style="color:#e0393e;font-weight:800;line-height:1.9">${t("الحساب مقفل مؤقتًا بعد محاولات خاطئة. حاولي بعد ","Locked after wrong attempts. Try in ")}<span id="lock-min">${Math.ceil((DB.admin.lockUntil-Date.now())/60000)}</span> ${t("دقيقة","minutes")}</p>`
   :`<div class="field"><label>${t("كلمة السر","Password")}</label><input type="password" id="ad-pw" onkeydown="if(event.key==='Enter')adminLogin()"></div>
   <button class="btn full" onclick="adminLogin()">${t("دخول","Login")}</button>
-  ${devicePasskey()&&(DB.passkeys||[]).includes(devicePasskey())?`<button class="btn ghost full" style="margin-top:10px" onclick="passkeyLogin()">${t("الدخول بالبصمة","Login with fingerprint")}</button>`:""}` }
+  ${devicePasskey()&&(DB.passkeys||[]).includes(devicePasskey())?`<button class="btn ghost full" style="margin-top:10px" data-passkey-btn onclick="passkeyLogin(this)">${t("الدخول بالبصمة","Login with fingerprint")}</button>`:""}` }
   </div></div>`);return}
  const tabs=[["stats",t("الإحصائيات","Statistics")],["visits",t("الزيارات","Visits")],["products",t("المنتجات","Products")],["orders",t("الطلبات","Orders")],["settings",t("الإعدادات","Settings")],["features",t("المميزات","Features")],["security",t("الأمان","Security")]];
  setView(`<div class="pagehead"><h1>${t("لوحة <i>التحكم</i>","Admin <i>Panel</i>")}</h1></div>
  <div class="admin-tabs">${tabs.map(x=>`<button class="chip ${adminTab===x[0]?"on":""}" onclick="adminTab='${x[0]}';editId=null;router()">${x[1]}</button>`).join("")}
  <button class="chip" onclick="sessionStorage.removeItem('sandy_admin');go('#/home')">${t("تسجيل خروج","Logout")}</button></div>
  <div id="admin-body" style="padding-bottom:44px"></div>`);
- ordersFetched=false;fetchOrders().then(ok=>{if(ok&&adminTab==="orders")renderAdminTab()});fetchVisits(true).then(()=>{if(adminTab==="stats"||adminTab==="visits")renderAdminTab()});setTimeout(renderAdminTab,230)}
+ ordersFetched=false;requestAnimationFrame(()=>setTimeout(()=>{renderAdminTab();setTimeout(()=>{fetchOrders().then(ok=>{if(ok&&adminTab==="orders")renderAdminTab()});fetchVisits(true).then(()=>{if(adminTab==="stats"||adminTab==="visits")renderAdminTab()})},350)},30))}
 function adminSetPw(){const a=$("#ad-pw1").value,b=$("#ad-pw2").value;
  if(a.length<8){toast(t("كلمة السر 8 أحرف على الأقل","At least 8 characters"));return}
  if(a!==b){toast(t("كلمتا السر مش متطابقتين","Passwords do not match"));return}
@@ -1367,9 +1376,9 @@ function adminLogin(){if(Date.now()<DB.admin.lockUntil)return;
  if(verifyPw($("#ad-pw").value,DB.admin.hash)){DB.admin.fails=0;save();sessionStorage.setItem("sandy_admin","1");router();setTimeout(offerPasskey,600)}
  else{DB.admin.fails++;if(DB.admin.fails>=5){DB.admin.lockUntil=Date.now()+15*60000;DB.admin.fails=0;save();toast(t("اتقفلت اللوحة 15 دقيقة","Locked for 15 minutes"))}
  else{save();toast(t("كلمة سر غلط — باقي ","Wrong password — ")+(5-DB.admin.fails)+t(" محاولات"," attempts left"))}router()}}
-let statsDate=cairoDateStr(),visitsDate=cairoDateStr(),visitsLimit=50;
+let statsDate=cairoDateStr(),visitsDate=cairoDateStr(),visitsLimit=100;
 function setStatsDate(v){if(v){statsDate=v;renderAdminTab()}}
-function setVisitsDate(v){if(v){visitsDate=v;visitsLimit=50;renderAdminTab()}}
+function setVisitsDate(v){if(v){visitsDate=v;visitsLimit=100;renderAdminTab()}}
 function dateBar(cur,setter){return `<div class="datebar">
  <button class="mini" onclick="${setter}('${shiftDateStr(cur,-1)}')">${t("اليوم اللي قبله","Previous day")}</button>
  <input type="date" value="${cur}" onchange="${setter}(this.value)">
@@ -1459,7 +1468,7 @@ function renderAdminTab(){const el=$("#admin-body");if(!el)return;
     <td>${esc(fmtDT(v.lastSeenAt||v.startedAt))}</td>
     <td>${fmtDur(v.durationSec)}</td><td>${(+v.pages||1).toLocaleString()}</td></tr>`}).join("")}
    </table></div>
-   ${rows.length>visitsLimit?`<button class="btn ghost" style="margin-top:14px" onclick="visitsLimit+=50;renderAdminTab()">${t("عرض المزيد","Load more")} (${rows.length-visitsLimit})</button>`:""}`
+   ${rows.length>visitsLimit?`<button class="btn ghost" style="margin-top:14px" onclick="visitsLimit+=100;renderAdminTab()">${t("عرض المزيد","Load more")} (${rows.length-visitsLimit})</button>`:""}`
   :`<div class="empty"><h3>${t("مفيش أجهزة مسجلة لسه","No devices recorded yet")}</h3></div>`}
   <p class="privnote">${t("ملحوظة خصوصية: نوع الجهاز والـ IP ومدة الزيارة بيتسجلوا لتحليلات المتجر بس وبيظهروا هنا في لوحة التحكم.","Privacy note: device type, IP and visit duration are recorded for store analytics only and shown here in the admin panel.")}</p>
   </div>`}
@@ -1526,7 +1535,7 @@ function renderAdminTab(){const el=$("#admin-body");if(!el)return;
   <div class="field"><label>${t("كلمة السر الجديدة (8+)","New password (8+)")}</label><input type="password" id="sec-new"></div>
   <button class="btn" onclick="changePw()">${t("تغيير","Change")}</button>
   <p style="color:var(--mut);margin-top:16px;line-height:1.9;font-size:14px">${t("الحماية: قفل 15 دقيقة بعد 5 محاولات دخول خاطئة.","Protection: 15-minute lockout after 5 wrong login attempts.")}</p>
-  <button class="btn ghost full" style="margin-top:14px" onclick="enrollPasskey()">${devicePasskey()?t("بصمة الجهاز ده مفعّلة — إعادة تفعيل","This device fingerprint is on — re-enable"):t("تفعيل بصمة الجهاز ده","Enable this device fingerprint")}</button></div>`}}
+  <button class="btn ghost full" style="margin-top:14px" data-passkey-btn onclick="enrollPasskey(this)">${devicePasskey()?t("بصمة الجهاز ده مفعّلة — إعادة تفعيل","This device fingerprint is on — re-enable"):t("تفعيل بصمة الجهاز ده","Enable this device fingerprint")}</button></div>`}}
 function toggleHide(id){const p=prod(id);p.hidden=!p.hidden;save();scheduleSync();renderAdminTab()}
 function delProduct(id){if(!confirm(t("حذف المنتج نهائيًا؟","Delete this product permanently?")))return;
  DB.products=DB.products.filter(p=>p.id!==id);Object.keys(DB.cart).forEach(k=>{if(k===id||k.startsWith(id+'::'))delete DB.cart[k]});save();scheduleSync();updateBadges();renderAdminTab();toast(t("اتحذف المنتج","Product deleted"))}
